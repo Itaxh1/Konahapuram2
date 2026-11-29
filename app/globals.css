@@ -98,6 +98,11 @@
   font-family: Georgia, serif;
 }
 
+/* Display serif for big headings (Playfair Display, self-hosted by next/font) */
+.font-editorial {
+  font-family: var(--font-display), ui-serif, Georgia, serif;
+}
+
 body.dragging {
   cursor: grabbing;
   user-select: none;

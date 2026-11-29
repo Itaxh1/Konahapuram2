@@ -20,7 +20,7 @@ const config = {
     },
     extend: {
       fontFamily: {
-        sans: ["system-ui", "sans-serif"],
+        sans: ["var(--font-sans)", "system-ui", "sans-serif"],
         heading: ["system-ui", "sans-serif"],
         display: ["system-ui", "sans-serif"],
       },
