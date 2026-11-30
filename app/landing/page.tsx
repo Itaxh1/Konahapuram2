@@ -46,8 +46,8 @@ export default function HomePage() {
     },
     {
       label: "PORTFOLIO",
-      value: "ashxinkumar.me",
-      href: "https://www.ashxinkumar.me",
+      value: "ashwin.fyi",
+      href: "https://ashwin.fyi",
       icon: ExternalLink,
     },
     {
@@ -117,7 +117,7 @@ export default function HomePage() {
                 <span className="text-green-300 text-sm">ASHWIN_KUMAR_RESUME.PDF</span>
                 <div className="flex gap-4">
                   <a
-                    href="/ash-resume-2025.pdf"
+                    href="/ashwin-kumar-uma-sankar-resume.pdf"
                     download="Ashwin_Kumar_Resume.pdf"
                     className="text-green-400 hover:text-green-200 flex items-center gap-1 text-sm"
                   >
@@ -132,7 +132,7 @@ export default function HomePage() {
                 </div>
               </div>
               <iframe
-                src="ash-resume-2025.pdf"
+                src="/ashwin-kumar-uma-sankar-resume.pdf"
                 className="w-full h-full border-none rounded-b-lg"
                 title="Resume Viewer"
               />

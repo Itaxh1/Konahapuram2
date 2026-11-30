@@ -196,14 +196,14 @@ export default function HomePage() {
         response = "EMAIL: ufoundashwin@gmail.com | LINKEDIN: ashwinkumar99 | GITHUB: Itaxh1"
         break
       case "status":
-        response = "STATUS: CO-FOUNDER_@_HIRINGBAE | BUILDING_OZ | AI_EMPLOYEES_FOR_REAL_TEAMS"
+        response = "STATUS: CO-FOUNDER_&_PRODUCT_ENGINEER_@_HIRINGBAE | BUILDING_OZ | AI_EMPLOYEES_FOR_REAL_TEAMS"
         break
       case "clear":
         setTerminalHistory(["TERMINAL_CLEARED"])
         setTerminalInput("")
         return
       case "whoami":
-        response = "ASHWIN_KUMAR | CO-FOUNDER_@_HIRINGBAE | BUILDING_OZ | CODE_ARCHITECT"
+        response = "ASHWIN_KUMAR | CO-FOUNDER_&_PRODUCT_ENGINEER_@_HIRINGBAE | BUILDING_OZ | CODE_ARCHITECT"
         break
       default:
         response = `COMMAND_NOT_FOUND: ${command} | TYPE 'help' FOR_AVAILABLE_COMMANDS`
@@ -306,18 +306,39 @@ export default function HomePage() {
 
   const timeline = [
     {
-      year: "2025",
-      title: "CO-FOUNDER",
+      year: "2026",
+      title: "CO-FOUNDER_&_PRODUCT_ENGINEER",
       company: "HIRINGBAE",
       type: "CURRENT",
-      description: "BUILDING_OZ | AI_EMPLOYEES_FOR_END_TO_END_WORKFLOWS | INTEGRATIONS_ONBOARDING_SUPPORT",
+      description: "BUILDING_OZ | CODING_AGENT_AND_SOLUTIONS_ENGINEER_AGENT | 200+_DEVELOPERS | TRYOZ.DEV",
+    },
+    {
+      year: "2026",
+      title: "PRODUCT_AI_ENGINEER_INTERN",
+      company: "OMI",
+      type: "INTERNSHIP",
+      description: "OPEN_SOURCE_AI_WEARABLE | 100,000+_USERS | PYTHON_FLUTTER_IOS | LOST_AUDIO_FIXES",
+    },
+    {
+      year: "2026",
+      title: "CONTRIBUTOR",
+      company: "DEWBY",
+      type: "CONTRIBUTING",
+      description: "WEARABLE_THAT_REMEMBERS_WHAT_YOU_SAY | IPHONE_APP_AND_GO_BACKEND | HEYDEWBY.COM",
+    },
+    {
+      year: "2025",
+      title: "BACKEND_DEVELOPER",
+      company: "A_TIGER_CUB",
+      type: "COMPLETED",
+      description: "KINTACT_FAMILY_APP | GO_GRPC | SIGNAL_PROTOCOL_E2EE | REACT_NATIVE_IOS",
     },
     {
       year: "2025",
       title: "MASTER_OF_ENGINEERING",
       company: "OREGON_STATE_UNIVERSITY",
       type: "COMPLETED",
-      description: "COMPUTER_SCIENCE | GPA_3.6/4.0 | GRADUATED_MARCH_2025",
+      description: "COMPUTER_SCIENCE | GPA_3.7/4.0 | 2023-2025",
     },
     {
       year: "2024",
@@ -328,7 +349,7 @@ export default function HomePage() {
     },
     {
       year: "2023",
-      title: "ASSOCIATE_SOFTWARE_DEVELOPER",
+      title: "FOUNDING_ENGINEER",
       company: "AGROSPERITY_KIVI",
       type: "COMPLETED",
       description: "CI/CD_PIPELINES | APACHE_KAFKA | GOOGLE_EARTH_ENGINE",
@@ -465,7 +486,7 @@ export default function HomePage() {
                   >
                     <div className="text-green-600 text-sm space-y-2">
                       <div className="flex items-center gap-2">
-                        <span>CURRENT_STATUS: CO-FOUNDER_@_HIRINGBAE</span>
+                        <span>CURRENT_STATUS: CO-FOUNDER_&_PRODUCT_ENGINEER_@_HIRINGBAE</span>
                         <motion.div
                           animate={{ scale: [1, 1.2, 1] }}
                           transition={{ duration: 2, repeat: Number.POSITIVE_INFINITY }}
@@ -503,7 +524,7 @@ export default function HomePage() {
                           3D RESUME GAME [PC_ONLY]
                         </motion.button>
                       </Link>
-                     <Link href="https://www.ashxinkumar.me/projects">
+                     <Link href="https://ashwin.fyi/projects">
                         <motion.button
                           whileHover={{ scale: 1.05, backgroundColor: "#16a34a" }}
                           whileTap={{ scale: 0.95 }}
@@ -791,7 +812,7 @@ export default function HomePage() {
                   >
                     <div className="text-green-600 text-sm space-y-2">
                       <div className="flex items-center gap-2">
-                        <span>STATUS: CO-FOUNDER_@_HIRINGBAE | BUILDING_OZ</span>
+                        <span>STATUS: CO-FOUNDER_&_PRODUCT_ENGINEER_@_HIRINGBAE | BUILDING_OZ</span>
                         <motion.div
                           animate={{ scale: [1, 1.2, 1] }}
                           transition={{ duration: 2, repeat: Number.POSITIVE_INFINITY }}
@@ -838,9 +859,11 @@ export default function HomePage() {
                     <div className="space-y-4">
                       <div className="text-green-300">RECENT_EXPERIENCE:</div>
                       <div className="text-green-600 text-sm space-y-2">
-                        <div>CO-FOUNDER @ HIRINGBAE (2025-CURRENT) | BUILDING_OZ</div>
+                        <div>CO-FOUNDER & PRODUCT_ENGINEER @ HIRINGBAE (2026-CURRENT) | BUILDING_OZ</div>
+                        <div>PRODUCT_AI_ENGINEER_INTERN @ OMI (2026) | PYTHON_FLUTTER_IOS</div>
+                        <div>BACKEND_DEVELOPER @ A_TIGER_CUB (2025-2026) | KINTACT | GO_GRPC_E2EE</div>
                         <div>WEB_DEVELOPER @ OREGON_STATE_UNIVERSITY (2024-COMPLETED)</div>
-                        <div>ASSOCIATE_SOFTWARE_DEVELOPER @ AGROSPERITY_KIVI (2022-2023)</div>
+                        <div>FOUNDING_ENGINEER @ AGROSPERITY_KIVI (2022-2023)</div>
                         <div>DATA_ANALYST_CONSULTANT @ GENWORKS_HEALTHCARE (2022)</div>
                       </div>
                     </div>
@@ -849,7 +872,8 @@ export default function HomePage() {
                       <div className="text-green-400 text-sm font-bold mb-4">CURRENTLY_BUILDING:</div>
                       <div className="text-green-600 text-sm space-y-2">
                         <div>• HIRINGBAE: AI_EMPLOYEES_FOR_REAL_TEAMS</div>
-                        <div>• OZ: AI_COWORKER_FOR_INTEGRATIONS_ONBOARDING_SUPPORT</div>
+                        <div>• OZ: AI_AGENT_FOR_SDK_AND_API_INTEGRATION_FAILURES (TRYOZ.DEV)</div>
+                        <div>• DEWBY (CONTRIBUTOR): THE_WEARABLE_THAT_REMEMBERS_WHAT_YOU_SAY</div>
                         <div>• END_TO_END_WORKFLOW_AUTOMATION</div>
                         <div>• HELPING_TEAMS_SHIP_FASTER</div>
                       </div>
