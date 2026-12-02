@@ -68,6 +68,24 @@ export default function FounderChat() {
     setReady(true)
   }, [])
 
+  // ashwin.fyi/#chat opens the chat straight away (the /nfc page links here)
+  useEffect(() => {
+    const openFromLink = () => window.location.hash === "#chat" && setOpen(true)
+    openFromLink()
+    window.addEventListener("hashchange", openFromLink)
+    return () => window.removeEventListener("hashchange", openFromLink)
+  }, [])
+  // the #chat goes once the chat is closed. Not sooner: changing the address while the page is still
+  // starting up makes the Next.js router redraw the page, which closed the chat again. Next's own history
+  // state is kept, so the router leaves the change alone.
+  const wasOpen = useRef(false)
+  useEffect(() => {
+    if (open) wasOpen.current = true
+    else if (wasOpen.current && window.location.hash === "#chat") {
+      history.replaceState(history.state, "", window.location.pathname + window.location.search)
+    }
+  }, [open])
+
   // step aside for the village launcher when it lifts in at the end of the page
   useEffect(() => {
     const end = document.querySelector("[data-village-end]")
@@ -242,8 +260,9 @@ export default function FounderChat() {
 
             <div ref={thread} className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pb-5 pt-5" aria-live="polite">
               <p className="text-[15px] leading-[1.65] text-[#3d3d39] dark:text-[#b8b8b0]">
-                Hey, I&apos;m Ashwin. This chat comes straight to me, not a bot. Ask me anything: HiringBae, a role you&apos;re hiring
-                for, or an idea you want a second opinion on.
+                Hey, I&apos;m Ashwin. Real person, not a bot.
+                <br />
+                Ask me about HiringBae, a role, or an idea.
               </p>
               <p className={`mt-2 text-[13px] leading-[1.55] ${muted}`}>
                 {emailsVisitors

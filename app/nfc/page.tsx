@@ -2,8 +2,8 @@ import type { Metadata } from "next"
 import type { ReactNode } from "react"
 import Image from "next/image"
 import Link from "next/link"
-import { ArrowUpRight, CalendarDays, FileText, Github, Globe, Linkedin, Mail, Sparkles, UserPlus } from "lucide-react"
-import { CALENDLY_URL, EMAIL, PORTRAIT, PROFILES, SHORT_NAME, openGraph } from "@/lib/site"
+import { ArrowUpRight, CalendarDays, FileText, Github, Globe, Linkedin, MessageCircle, Sparkles, UserPlus } from "lucide-react"
+import { CALENDLY_URL, PORTRAIT, PROFILES, SHORT_NAME, openGraph } from "@/lib/site"
 
 // The page Ashwin's NFC card opens: save his contact in one tap, and every link in one place.
 // The contact itself is public/ashwin-kumar.vcf; change it together with this page.
@@ -64,9 +64,10 @@ export default function NfcPage() {
             Save to contacts
           </a>
           <div className="grid grid-cols-2 gap-3">
-            <a href={`mailto:${EMAIL}`} className={`${pill} ${ink}`}>
-              <Mail className="h-[17px] w-[17px] text-[#8a8a82]" strokeWidth={1.75} />
-              Email me
+            {/* opens the chat on the home page, which lands in Ashwin's inbox; a full page load so the chat sees the #chat */}
+            <a href="/#chat" className={`${pill} ${ink}`}>
+              <MessageCircle className="h-[17px] w-[17px] text-[#8a8a82]" strokeWidth={1.75} />
+              Message me
             </a>
             <a href={CALENDLY_URL} target="_blank" rel="noopener noreferrer" className={`${pill} ${ink}`}>
               <CalendarDays className="h-[17px] w-[17px] text-[#8a8a82]" strokeWidth={1.75} />

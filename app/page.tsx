@@ -64,18 +64,18 @@ const work: Job[] = [
     ],
     photos: [
       {
-        src: "/photos/omi-pendant.jpg",
-        width: 1400,
-        height: 933,
-        alt: "The white Omi pendant worn on a chain, by the water at sunset",
-        caption: "The Omi pendant.",
-      },
-      {
         src: "/photos/nyc-view.jpg",
         width: 1290,
         height: 710,
         alt: "Sunset over the Manhattan skyline and the East River, seen through an apartment window",
         caption: "Manhattan at sunset, from the window in New York.",
+      },
+      {
+        src: "/photos/omi-pendant.jpg",
+        width: 1400,
+        height: 933,
+        alt: "The white Omi pendant worn on a chain, by the water at sunset",
+        caption: "The Omi pendant.",
       },
     ],
   },
@@ -282,7 +282,7 @@ type Photo = { src: string; width: number; height: number; alt: string; caption:
 const photoColumns: Photo[][] = [
   [
     { src: "/photos/wander-1.jpg", width: 1050, height: 1400, crop: 4 / 5, alt: "Ashwin on the stone bridge in front of Multnomah Falls in Oregon", caption: "Multnomah Falls, Oregon" },
-    { src: "/photos/aws-talk.jpg", width: 1400, height: 787, alt: "Ashwin holding a microphone and talking to a room of people with laptops", caption: "AWS Loft" },
+    { src: "/photos/aws-talk.jpg", width: 1400, height: 787, alt: "Ashwin holding a microphone and talking to a room of people with laptops", caption: "AWS Loft SFO" },
   ],
   [
     { src: "/photos/ride.jpg", width: 1105, height: 1113, alt: "Ashwin sitting on a motorcycle on a misty road", caption: "On the road" },
@@ -632,12 +632,12 @@ function Education() {
   )
 }
 
-const nav: Array<{ label: string; href: string; external?: boolean; always?: boolean }> = [
+const nav: Array<{ label: string; href: string; external?: boolean; always?: boolean; button?: boolean }> = [
   { label: "Work", href: "#work", always: true },
   { label: "Projects", href: "#projects" },
-  { label: "Village", href: "#village", always: true },
   { label: "GitHub", href: "https://github.com/Itaxh1", external: true },
   { label: "LinkedIn", href: "https://linkedin.com/in/ashwinkumar99", external: true },
+  { label: "Resume", href: "/ashwin-kumar-uma-sankar-resume.pdf", external: true, always: true, button: true },
 ]
 
 export default function HomePage() {
@@ -647,17 +647,25 @@ export default function HomePage() {
         <div className="mx-auto w-full max-w-[1240px] px-6 sm:px-10">
           {/* Nav */}
           <nav className="flex items-center justify-between gap-4 py-7 sm:py-9" aria-label="Main">
-            <Link href="/" className={`font-editorial text-[22px] tracking-[-0.01em] ${ink}`}>
+            <Link href="/" className={`font-editorial whitespace-nowrap text-[22px] tracking-[-0.01em] ${ink}`}>
               Ashwin Kumar
             </Link>
-            <div className="flex items-center gap-5 sm:gap-8">
-              <ul className={`flex items-center gap-5 text-[12px] font-medium uppercase tracking-[0.14em] sm:gap-8 ${muted}`}>
+            <div className="flex items-center gap-4 sm:gap-8">
+              <ul className={`flex items-center gap-4 text-[12px] font-medium uppercase tracking-[0.14em] sm:gap-8 ${muted}`}>
                 {nav.map((item) => (
-                  <li key={item.label} className={item.always ? "" : "hidden sm:block"}>
+                  <li
+                    key={item.label}
+                    // the Resume button always shows; Work drops out on the narrowest phones so the row fits
+                    className={item.button ? "" : item.always ? "hidden min-[380px]:block" : "hidden sm:block"}
+                  >
                     <a
                       href={item.href}
                       {...(item.external ? { target: "_blank", rel: "noopener noreferrer" } : {})}
-                      className="transition-colors hover:text-[#191919] dark:hover:text-white"
+                      className={
+                        item.button
+                          ? "inline-flex h-8 items-center rounded-full border border-[#dcdcd6] px-3 sm:px-3.5 text-[#191919] transition-colors hover:border-[#191919] dark:border-[#2c2c2c] dark:text-[#f2f2ee] dark:hover:border-[#8f8f8a]"
+                          : "transition-colors hover:text-[#191919] dark:hover:text-white"
+                      }
                     >
                       {item.label}
                     </a>
@@ -701,7 +709,7 @@ export default function HomePage() {
                       <Keyword name="Omi" href="https://www.omi.me">
                         Omi
                       </Keyword>
-                      &apos;s AI wearable. Now I&apos;m co-founding{" "}
+                      &apos;s AI wearable. Now I&apos;m a co-founder of{" "}
                       <Keyword name="HiringBae" href="https://hiringbae.com">
                         HiringBae
                       </Keyword>
