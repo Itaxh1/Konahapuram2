@@ -346,7 +346,6 @@ export default function FounderChat() {
                 </button>
               </div>
               {error && <p className="mt-2 text-[12px] text-[#b45309] dark:text-[#f59e0b]">{error}</p>}
-              <p className="mt-2.5 text-[11.5px] text-[#9a9a92] dark:text-[#6f6f6a]">I keep your email and our messages only so I can reply.</p>
             </form>
           </motion.section>
         ) : (

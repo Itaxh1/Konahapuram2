@@ -38,6 +38,8 @@ export const PROFILES = {
   linkedin: "https://www.linkedin.com/in/ashwinkumar99",
 }
 
+export const EMAIL = "ufoundashwin@gmail.com"
+
 // a 30-minute call; left without a month so it always opens on the current one
 export const CALENDLY_URL = "https://calendly.com/ufoundashwin/30min"
 
