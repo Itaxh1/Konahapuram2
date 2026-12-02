@@ -632,12 +632,12 @@ function Education() {
   )
 }
 
-const nav: Array<{ label: string; href: string; external?: boolean; always?: boolean; button?: boolean }> = [
+const nav: Array<{ label: string; href: string; external?: boolean; always?: boolean }> = [
   { label: "Work", href: "#work", always: true },
   { label: "Projects", href: "#projects" },
   { label: "GitHub", href: "https://github.com/Itaxh1", external: true },
   { label: "LinkedIn", href: "https://linkedin.com/in/ashwinkumar99", external: true },
-  { label: "Resume", href: "/ashwin-kumar-uma-sankar-resume.pdf", external: true, always: true, button: true },
+  { label: "Resume", href: "/ashwin-kumar-uma-sankar-resume.pdf", external: true, always: true },
 ]
 
 export default function HomePage() {
@@ -653,19 +653,11 @@ export default function HomePage() {
             <div className="flex items-center gap-4 sm:gap-8">
               <ul className={`flex items-center gap-4 text-[12px] font-medium uppercase tracking-[0.14em] sm:gap-8 ${muted}`}>
                 {nav.map((item) => (
-                  <li
-                    key={item.label}
-                    // the Resume button always shows; Work drops out on the narrowest phones so the row fits
-                    className={item.button ? "" : item.always ? "hidden min-[380px]:block" : "hidden sm:block"}
-                  >
+                  <li key={item.label} className={item.always ? "" : "hidden sm:block"}>
                     <a
                       href={item.href}
                       {...(item.external ? { target: "_blank", rel: "noopener noreferrer" } : {})}
-                      className={
-                        item.button
-                          ? "inline-flex h-8 items-center rounded-full border border-[#dcdcd6] px-3 sm:px-3.5 text-[#191919] transition-colors hover:border-[#191919] dark:border-[#2c2c2c] dark:text-[#f2f2ee] dark:hover:border-[#8f8f8a]"
-                          : "transition-colors hover:text-[#191919] dark:hover:text-white"
-                      }
+                      className="transition-colors hover:text-[#191919] dark:hover:text-white"
                     >
                       {item.label}
                     </a>
