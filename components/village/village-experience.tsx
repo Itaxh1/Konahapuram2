@@ -12,6 +12,7 @@ import { GuidePhone, PHONE_PLACES, PHONE_WIDTH } from "./phone"
 import { TouchControls } from "./touch-controls"
 import { VillagerDialogue } from "./dialogue"
 import { GUIDE_NAME, getTourSnapshot, skipTour, startTour, stopTour, subscribeTour } from "./tour"
+import { agentMode, createVillageApi, findPlace, registerWebMcpTools } from "./agent"
 
 const VillageScene = dynamic(() => import("./village-scene"), { ssr: false, loading: () => null })
 
@@ -116,6 +117,10 @@ export default function VillageExperience({ onClose, onReady: onReadyProp, activ
   const tourState = useSyncExternalStore(subscribeTour, getTourSnapshot, getTourSnapshot)
   const touring = tourState.status === "leading"
   const timers = useRef<number[]>([])
+  // agent mode is read after mounting, so the server and the first render agree
+  const [agent, setAgent] = useState(false)
+  const [visited, setVisited] = useState<string[]>([])
+  useEffect(() => setAgent(agentMode()), [])
 
   useEffect(() => () => timers.current.forEach((t) => window.clearTimeout(t)), [])
   const later = useCallback((fn: () => void, ms: number) => {
@@ -132,14 +137,16 @@ export default function VillageExperience({ onClose, onReady: onReadyProp, activ
   const closePhone = useCallback(() => setPhoneOpen(false), [])
   const closeTalk = useCallback(() => setTalkId(null), [])
 
-  // pick a place on the phone: Hana walks you there
-  const choose = useCallback(
-    (id: string) => {
+  // pick a place on the phone: Hana walks you there (an agent arrives at once)
+  const go = useCallback(
+    (id: string, instant: boolean) => {
       setPhoneOpen(false)
       if (!startTour(id)) talkTo(id)
+      else if (instant) skipTour()
     },
     [talkTo],
   )
+  const choose = useCallback((id: string) => go(id, agent), [go, agent])
 
   // skipping fades to black, jumps to the end of the route, and fades back
   const skip = useCallback(() => {
@@ -196,6 +203,56 @@ export default function VillageExperience({ onClose, onReady: onReadyProp, activ
   }, [])
   const onError = useCallback(() => setFailed(true), [])
 
+  // every villager you've heard, for the agent API's goal of hearing them all
+  useEffect(() => {
+    if (talkId) setVisited((v) => (v.includes(talkId) ? v : [...v, talkId]))
+  }, [talkId])
+
+  // what the agent API reads, fresh on every call
+  const live = useRef({ ready, failed, talkId, visited, isDayMode, tourState, go, talkTo })
+  live.current = { ready, failed, talkId, visited, isDayMode, tourState, go, talkTo }
+
+  // window.konahapuram and the WebMCP tools, while the village is open and playing
+  useEffect(() => {
+    if (!active) return
+    const api = createVillageApi({
+      ready: () => live.current.ready,
+      failed: () => live.current.failed,
+      talking: () => live.current.talkId,
+      walkingTo: () => (live.current.tourState.status === "leading" ? live.current.tourState.target : null),
+      visited: () => live.current.visited,
+      isDay: () => live.current.isDayMode,
+      go: (id, instant) => live.current.go(id, instant),
+      talk: (id) => {
+        setPhoneOpen(false)
+        live.current.talkTo(id)
+      },
+      close: () => {
+        setTalkId(null)
+        setPhoneOpen(false)
+      },
+      setDay: setIsDayMode,
+    })
+    window.konahapuram = api
+    const off = new AbortController()
+    registerWebMcpTools(api, off.signal)
+    return () => {
+      off.abort()
+      if (window.konahapuram === api) delete window.konahapuram
+    }
+  }, [active])
+
+  // /village?place=omi takes you straight to a place once the village has loaded
+  const linked = useRef(false)
+  useEffect(() => {
+    if (!ready || !active || linked.current) return
+    linked.current = true
+    const id = findPlace(new URLSearchParams(window.location.search).get("place"))
+    if (id) later(() => go(id, true), 400)
+    // an agent starts with Hana's list of places open
+    else if (agent) setPhoneOpen(true)
+  }, [ready, active, agent, go, later])
+
   const controls = !phoneOpen && !talkId
   // on desktop the phone stays docked at the right; the centred HUD sits in the space left of it
   const docked = !isMobile && !failed
@@ -233,6 +290,24 @@ export default function VillageExperience({ onClose, onReady: onReadyProp, activ
       )}
 
       {!ready && !failed && <Loading isDayMode={isDayMode} />}
+
+      {/* read by screen readers, and by agents that read the page's accessibility tree */}
+      <div className="sr-only">
+        <p role="status" aria-live="polite">
+          {touring && tourState.target
+            ? `${GUIDE_NAME} is walking you to ${NAMES[tourState.target]}.`
+            : talkId && VILLAGERS[talkId]
+              ? `${VILLAGERS[talkId].name} at ${NAMES[talkId]} is telling you about it.`
+              : ""}
+        </p>
+        <h2>For AI agents</h2>
+        <p>
+          Press the {GUIDE_NAME} button and choose a place: she walks you there, and the villager there tells you about that part of
+          Ashwin&apos;s work. Browser agents can call window.konahapuram.help() instead, or the WebMCP tools list_places, go_to_place
+          and talk_to_villager. Open /village?agent to skip the walking and the animations, or /village?place=hiringbae to start at a
+          place.
+        </p>
+      </div>
 
       {/* fade for skipping to the end of a tour */}
       <div

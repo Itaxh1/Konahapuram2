@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from "react"
 import { AnimatePresence, motion } from "framer-motion"
 import { ArrowUpRight, ChevronLeft, X } from "lucide-react"
 import { dialogueFor, talking } from "./npcs"
+import { agentMode } from "./agent"
 
 type Dialogue = {
   npc: { name: string; title: string; robe: string; sash: string }
@@ -15,8 +16,9 @@ type Dialogue = {
 
 const SPEED = 62 // characters a second
 
+// no typewriter for people who ask for less motion, or for agents, who'd only wait for it
 function prefersReducedMotion() {
-  return typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches
+  return typeof window !== "undefined" && (window.matchMedia("(prefers-reduced-motion: reduce)").matches || agentMode())
 }
 
 function Kbd({ children }: { children: string }) {

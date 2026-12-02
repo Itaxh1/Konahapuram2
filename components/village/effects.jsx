@@ -5,16 +5,19 @@ import { useThree } from "@react-three/fiber"
 import { PerformanceMonitor } from "@react-three/drei"
 import { Bloom, BrightnessContrast, EffectComposer, HueSaturation, N8AO, SMAA, ToneMapping, Vignette } from "@react-three/postprocessing"
 import { ToneMappingMode } from "postprocessing"
+import { agentMode } from "./agent"
 
 // Quality levels, chosen at run time from the frame rate:
 //   2: ambient occlusion + bloom, full pixel ratio
 //   1: bloom only, lower pixel ratio
 //   0: no post-processing, pixel ratio 1
 // "?quality=high|medium|low" in the URL fixes the level (for testing and screenshots).
+// Agents start at low: their browsers often draw without a graphics card.
 function initialQuality(preview) {
   if (typeof window !== "undefined") {
     const forced = { high: 2, medium: 1, low: 0 }[new URLSearchParams(window.location.search).get("quality")]
     if (forced !== undefined) return { level: forced, locked: true }
+    if (agentMode()) return { level: 0, locked: true }
   }
   return { level: preview ? 1 : 2, locked: false }
 }
