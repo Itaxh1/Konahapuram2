@@ -2,6 +2,7 @@
 
 import Link from "next/link"
 import Image from "next/image"
+import { PHOTOS, PORTRAIT_PHOTO, type Photo as SitePhoto } from "@/lib/photos"
 import { MotionConfig, motion } from "framer-motion"
 import { Monitor, Moon, Sun, ArrowUpRight, CalendarDays } from "lucide-react"
 import { useEffect, useState, type CSSProperties, type ReactNode } from "react"
@@ -63,20 +64,8 @@ const work: Job[] = [
       </>,
     ],
     photos: [
-      {
-        src: "/photos/nyc-view.jpg",
-        width: 1290,
-        height: 710,
-        alt: "Sunset over the Manhattan skyline and the East River, seen through an apartment window",
-        caption: "Manhattan at sunset, from the window in New York.",
-      },
-      {
-        src: "/photos/omi-pendant.jpg",
-        width: 1400,
-        height: 933,
-        alt: "The white Omi pendant worn on a chain, by the water at sunset",
-        caption: "The Omi pendant.",
-      },
+      PHOTOS.nycView,
+      PHOTOS.omiPendant,
     ],
   },
   {
@@ -103,20 +92,8 @@ const work: Job[] = [
       </>,
     ],
     photos: [
-      {
-        src: "/photos/team.jpg",
-        width: 1290,
-        height: 960,
-        alt: "Ashwin taking a selfie with two HiringBae teammates in matching hoodies",
-        caption: "Team HiringBae.",
-      },
-      {
-        src: "/photos/booth.jpg",
-        width: 1290,
-        height: 953,
-        alt: "Ashwin and his teammates behind the HiringBae booth table",
-        caption: "Behind the HiringBae booth.",
-      },
+      PHOTOS.team,
+      PHOTOS.booth,
     ],
   },
   {
@@ -135,13 +112,7 @@ const work: Job[] = [
       </>,
     ],
     photos: [
-      {
-        src: "/photos/pitch-win.jpg",
-        width: 1080,
-        height: 810,
-        alt: "Ashwin, right, holding a large Pitch to Win cheque made out to Agrosperity Tech Solutions",
-        caption: "Winning Pitch to Win with Agrosperity, Umagine Chennai 2023.",
-      },
+      PHOTOS.pitchWin,
     ],
   },
 ]
@@ -277,20 +248,20 @@ function Reveal({ children, delay = 0, inView = false }: { children: ReactNode; 
 }
 
 // crop: show the photo at this width / height ratio instead of its own
-type Photo = { src: string; width: number; height: number; alt: string; caption: string; crop?: number }
+type Photo = SitePhoto & { crop?: number }
 
 const photoColumns: Photo[][] = [
   [
-    { src: "/photos/wander-1.jpg", width: 1050, height: 1400, crop: 4 / 5, alt: "Ashwin on the stone bridge in front of Multnomah Falls in Oregon", caption: "Multnomah Falls, Oregon" },
-    { src: "/photos/aws-talk.jpg", width: 1400, height: 787, alt: "Ashwin holding a microphone and talking to a room of people with laptops", caption: "AWS Loft SFO" },
+    { ...PHOTOS.multnomah, crop: 4 / 5 },
+    PHOTOS.awsTalk,
   ],
   [
-    { src: "/photos/ride.jpg", width: 1105, height: 1113, alt: "Ashwin sitting on a motorcycle on a misty road", caption: "On the road" },
-    { src: "/photos/wander-2.jpg", width: 1050, height: 1400, crop: 1, alt: "Ashwin beside a waterfall in the green forest at Silver Falls, Oregon", caption: "Silver Falls, Oregon" },
+    PHOTOS.ride,
+    { ...PHOTOS.silverFalls, crop: 1 },
   ],
   [
-    { src: "/photos/sunset-ride.jpg", width: 933, height: 1400, crop: 4 / 5, alt: "Ashwin in a helmet on a sport bike at the side of a road at sunset near Carmel-by-the-Sea, California", caption: "Carmel-by-the-Sea, California" },
-    { src: "/photos/yc.jpg", width: 1290, height: 903, alt: "Ashwin and two friends standing beside a Y Combinator sign", caption: "At Y Combinator" },
+    { ...PHOTOS.sunsetRide, crop: 4 / 5 },
+    PHOTOS.yc,
   ],
 ]
 
@@ -516,8 +487,8 @@ function DewbyCard({ entry }: { entry: Entry }) {
         aria-label="Dewby website"
       >
         <Image
-          src="/photos/dewby-band.webp"
-          alt="The Dewby band in black knit, with its ring of light on"
+          src={PHOTOS.dewbyBand.src}
+          alt={PHOTOS.dewbyBand.alt}
           fill
           sizes="(min-width: 640px) 280px, 90vw"
           className="object-contain p-3 transition-transform duration-700 ease-out group-hover:scale-[1.05]"
@@ -674,8 +645,8 @@ export default function HomePage() {
               <Reveal>
                 <div className="relative mb-10 aspect-[3/4] max-w-[300px] overflow-hidden rounded-md bg-[#f3f3f1] md:mb-0 md:max-w-none dark:bg-[#141414]">
                   <Image
-                    src="/photos/portrait.jpg"
-                    alt="Ashwin Kumar Uma Sankar, smiling, sitting on a lawn under a blue sky"
+                    src={PORTRAIT_PHOTO.src}
+                    alt={PORTRAIT_PHOTO.alt}
                     fill
                     priority
                     sizes="(min-width: 768px) 460px, 300px"

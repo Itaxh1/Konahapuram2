@@ -45,6 +45,12 @@ export const CALENDLY_URL = "https://calendly.com/ufoundashwin/30min"
 
 export const PORTRAIT = "/photos/portrait.jpg"
 
+/** Degrees, as llms.txt and llms-full.txt state them (the home page says the same in prose). */
+export const EDUCATION = [
+  "Master of Engineering in Computer Science, Oregon State University (2023–2025), GPA 3.65/4",
+  "Bachelor of Technology in Computer Science, Hindustan Institute of Technology and Science (2018–2022), CGPA 8.8/10",
+]
+
 export type IndexEntry = { name: string; what: string; href: string }
 export type IndexGroup = { title: string; entries: IndexEntry[] }
 
@@ -101,7 +107,18 @@ export const SITEMAP_PAGES: Array<{ path: string; priority: number; changeFreque
   { path: "/projects", priority: 0.5, changeFrequency: "monthly" },
 ]
 
-/** Open Graph fields every page shares; a page that sets its own openGraph replaces the parent's, so it spreads these. */
+/** The card shown when a link to the site is shared (app/opengraph-image.jpg). */
+export const SHARE_IMAGE = {
+  url: "/opengraph-image.jpg",
+  width: 1200,
+  height: 630,
+  alt: "Ashwin Kumar, AI engineer and co-founder of HiringBae, building Oz: AI agents that debug SDK and API integrations",
+}
+
+/**
+ * Open Graph fields every page shares; a page that sets its own openGraph replaces the parent's, so it spreads these.
+ * The share image is named here too, since replacing the parent's openGraph also drops its image.
+ */
 export function openGraph(path: string, title: string, description: string) {
   return {
     type: "website" as const,
@@ -110,5 +127,6 @@ export function openGraph(path: string, title: string, description: string) {
     url: path,
     title,
     description,
+    images: [SHARE_IMAGE],
   }
 }

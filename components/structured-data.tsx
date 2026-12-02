@@ -1,14 +1,29 @@
-import { ALSO_KNOWN_AS, DESCRIPTION, NAME, PORTRAIT, PROFILES, SITE_URL } from "@/lib/site"
+import { ALSO_KNOWN_AS, DESCRIPTION, NAME, PROFILES, SITE_URL } from "@/lib/site"
+import { ALL_PHOTOS, PORTRAIT_PHOTO, type Photo } from "@/lib/photos"
 
 // Tells search engines who this site is about (schema.org Person, WebSite and ProfilePage),
 // so a search for "Ashwin Kumar" or "Ashwin Kumar Uma Sankar" can show the right person and links.
+// Every photo on the page is described too, credited to Ashwin, for image search and AI answers.
+
+const imageObject = (photo: Photo) => ({
+  "@type": "ImageObject",
+  "@id": `${SITE_URL}${photo.src}`,
+  contentUrl: `${SITE_URL}${photo.src}`,
+  width: photo.width,
+  height: photo.height,
+  caption: photo.caption,
+  description: photo.alt,
+  creditText: NAME,
+  creator: { "@id": `${SITE_URL}/#person` },
+  copyrightNotice: NAME,
+})
 const person = {
   "@type": "Person",
   "@id": `${SITE_URL}/#person`,
   name: NAME,
   alternateName: ALSO_KNOWN_AS,
   url: SITE_URL,
-  image: `${SITE_URL}${PORTRAIT}`,
+  image: imageObject(PORTRAIT_PHOTO),
   description: DESCRIPTION,
   jobTitle: "Co-Founder & Product Engineer",
   worksFor: { "@type": "Organization", name: "HiringBae", url: "https://hiringbae.com" },
@@ -56,6 +71,8 @@ const graph = {
       name: `${NAME}, portfolio`,
       isPartOf: { "@id": `${SITE_URL}/#website` },
       mainEntity: { "@id": `${SITE_URL}/#person` },
+      primaryImageOfPage: { "@id": `${SITE_URL}${PORTRAIT_PHOTO.src}` },
+      image: ALL_PHOTOS.map(imageObject),
     },
   ],
 }

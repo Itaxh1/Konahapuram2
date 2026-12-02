@@ -1,4 +1,4 @@
-import { DESCRIPTION, NAME, SITE_INDEX, SITE_URL } from "@/lib/site"
+import { DESCRIPTION, EDUCATION, NAME, SITE_INDEX, SITE_URL } from "@/lib/site"
 
 // A plain-text summary of the site for AI assistants and search tools (the llms.txt convention).
 export const dynamic = "force-static"
@@ -12,10 +12,11 @@ export function GET() {
     "",
     "Also known as Ashwin Kumar. Based in Phoenix, Arizona; from Chennai, India.",
     "",
+    `The full version, with every role, project and photo: ${SITE_URL}/llms-full.txt`,
+    "",
     "## Education",
     "",
-    "- Master of Engineering in Computer Science, Oregon State University (2023–2025), GPA 3.65/4",
-    "- Bachelor of Technology in Computer Science, Hindustan Institute of Technology and Science (2018–2022), CGPA 8.8/10",
+    ...EDUCATION.map((line) => `- ${line}`),
     "",
     "## Play Konahapuram (for AI agents)",
     "",
