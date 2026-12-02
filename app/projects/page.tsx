@@ -4,127 +4,113 @@ import { SpeedInsights } from "@vercel/speed-insights/next"
 import { useState, useEffect } from "react"
 import { motion, AnimatePresence } from "framer-motion"
 import Link from "next/link"
-import { Github, ExternalLink, ArrowLeft, Search, Star, Eye, GitFork } from "lucide-react"
+import { Github, ExternalLink, ArrowLeft, Search } from "lucide-react"
 import { Input } from "@/components/ui/input"
 
 const projects = [
     {
     "id": 1,
     "name": "CLAW_GAME_CREATOR_LLM",
-    "description": "CLAW Code is an AI-native, developer-first platform designed to supercharge 2D and 3D game development with Unity as the primary engine, Gwen as the customizable in-game UI toolkit, and an AI-native LLM powering real-time code generation and backend logic support. CLAW empowers game developers to generate, preview, and iterate on gameplay mechanics, UI flows, and backend logic — all with natural language prompts and live coding assistance.",
+    "description": "CLAW Code turns plain-language prompts into playable 2D and 3D games in the browser, with a live preview and export to Unity, Godot or the web. You build and change the gameplay, UI flows and backend logic by describing them.",
     "category": "GAME_DEV",
     "complexity": "ADVANCED",
     "status": "ACTIVE",
     "technologies": ["MONGODB", "NODE_JS", "LANGCHAIN", "REACT", "NEXT_JS", "PYTHON"],
     "liveUrl": "http://claw.codes/",
     "githubUrl": "https://github.com/Claw-Code/Claw-Game-Creator-LLM",
-    stats: { views: "1.1K", stars: 20, forks: 10 },
     "timeline": "ONGOING_SINCE_JUL_23_2025",
     "year": "2025",
-    "lastUpdated": "SEP_08_2025",
-    "highlights": ["AI_NATIVE_LLM", "LLM_BASED_ASSET_GENERATION", "PROCEDURAL_LEVEL_DESIGN", "INTERACTIVE_ENVIRONMENTS", "REAL_TIME_RENDERING"]
+    "highlights": ["PROMPT_TO_GAME", "LLM_BASED_ASSET_GENERATION", "PROCEDURAL_LEVEL_DESIGN", "INTERACTIVE_ENVIRONMENTS", "REAL_TIME_RENDERING"]
   },
   {
     id: 2,
     name: "EMERGENCY_EXIT_SYSTEM",
     description:
-      "Real-time emergency management system with intelligent routing algorithms and automated alert systems for optimal emergency response coordination.",
+      "Emergency routing with automated alerts, built in Python and Flask on GCP.",
     category: "BACKEND",
     complexity: "ADVANCED",
     status: "LIVE",
     technologies: ["PYTHON", "FLASK", "GCP", "REAL_TIME", "ALGORITHMS"],
     liveUrl: "https://emergency-exit-system-654928681850.us-central1.run.app",
     githubUrl: "https://github.com/Itaxh1/Emergency-Exit-System",
-    stats: { views: "200", stars: 10, forks: 4 },
     timeline: "3_MONTHS",
     year: "2024",
-    lastUpdated: "MAY_9",
-    highlights: ["REAL_TIME_MONITORING", "AUTOMATED_ALERTS", "INTELLIGENT_ROUTING", "SCALABLE_ARCHITECTURE"],
+    highlights: ["REAL_TIME_MONITORING", "AUTOMATED_ALERTS", "EMERGENCY_ROUTING"],
   },
   {
     id: 3,
     name: "TASKPILOT",
     description:
-      "Intelligent task management system with workflow automation, progress tracking, and analytics for productivity optimization.",
+      "Task management with workflow automation, progress tracking and analytics.",
     category: "BACKEND",
     complexity: "INTERMEDIATE",
     status: "COMPLETE",
     technologies: ["PYTHON", "AUTOMATION", "ANALYTICS", "WORKFLOW"],
     liveUrl: null,
     githubUrl: "https://github.com/Itaxh1/TaskPilot",
-    stats: { views: "1.8K", stars: 8, forks: 3 },
     timeline: "2_MONTHS",
     year: "2024",
-    lastUpdated: "MAY_8",
-    highlights: ["WORKFLOW_AUTOMATION", "PROGRESS_TRACKING", "ANALYTICS_DASHBOARD", "USER_INTERFACE"],
+    highlights: ["WORKFLOW_AUTOMATION", "PROGRESS_TRACKING", "ANALYTICS_DASHBOARD"],
   },
   {
     id: 4,
     name: "JOBTRACKER",
     description:
-      "Modern job application tracking system with status management, interview scheduling, and comprehensive analytics dashboard.",
+      "Tracks job applications and interviews, with status updates, interview scheduling and an analytics dashboard.",
     category: "FULL_STACK",
     complexity: "ADVANCED",
     status: "ACTIVE",
     technologies: ["TYPESCRIPT", "REACT", "NODEJS", "ANALYTICS"],
     liveUrl: null,
     githubUrl: "https://github.com/Itaxh1/JobTracker",
-    stats: { views: "2.5K", stars: 15, forks: 7 },
     timeline: "4_MONTHS",
     year: "2024",
-    lastUpdated: "MAY_8",
-    highlights: ["APPLICATION_TRACKING", "INTERVIEW_SCHEDULING", "ANALYTICS_DASHBOARD", "TYPESCRIPT_ARCHITECTURE"],
+    highlights: ["APPLICATION_TRACKING", "INTERVIEW_SCHEDULING", "ANALYTICS_DASHBOARD"],
   },
   {
     id: 5,
     name: "DEEPSEEKER_AI",
     description:
-      "RAG-based intelligent content retrieval system with vector database integration and advanced AI capabilities.",
+      "Retrieval-augmented generation (RAG) over a vector database of documents.",
     category: "AI_ML",
     complexity: "ADVANCED",
     status: "DEVELOPMENT",
     technologies: ["PYTHON", "RAG", "AI_ML", "VECTOR_DB"],
     liveUrl: null,
     githubUrl: "https://github.com/Itaxh1/deepseeker",
-    stats: { views: "1.2K", stars: 6, forks: 2 },
     timeline: "3_MONTHS",
     year: "2024",
-    lastUpdated: "APR_15",
-    highlights: ["RAG_IMPLEMENTATION", "VECTOR_DATABASE", "AI_INTEGRATION", "CONTENT_RETRIEVAL"],
+    highlights: ["RAG_IMPLEMENTATION", "VECTOR_DATABASE", "CONTENT_RETRIEVAL"],
   },
   {
     id: 6,
     name: "SCARR_FRAMEWORK",
     description:
-      "Python optimization framework with multicore profiling capabilities for performance analysis and enhancement.",
+      "An open-source side-channel analysis framework from Oregon State's PACIFIC Lab. I moved its LRA and cache-analysis paths to C++ and JIT-compiled Python, with multiprocessing over more than 300 GB of traces.",
     category: "FRAMEWORK",
     complexity: "ADVANCED",
     status: "COMPLETE",
-    technologies: ["PYTHON", "MULTIPROCESSING", "PERFORMANCE", "PROFILING"],
+    technologies: ["PYTHON", "C++", "NUMBA", "MULTIPROCESSING"],
     liveUrl: null,
     githubUrl: "https://github.com/Itaxh1/scarr-framework",
-    stats: { views: "900", stars: 4, forks: 1 },
     timeline: "2_MONTHS",
     year: "2023",
-    lastUpdated: "DEC_20",
-    highlights: ["MULTICORE_PROFILING", "PERFORMANCE_OPTIMIZATION", "PYTHON_FRAMEWORK", "ANALYSIS_TOOLS"],
+    highlights: ["SIDE_CHANNEL_ANALYSIS", "CPP_AND_JIT", "MULTIPROCESSING", "USED_WITH_INTEL"],
   },
   {
     id: 7,
     name: "NARUTO_PORTFOLIO",
     description:
-      "Interactive 3D portfolio experience built with Three.js, featuring immersive design and creative storytelling.",
+      "My earlier portfolio: a 3D world built with Next.js and Three.js.",
     category: "FRONTEND",
     complexity: "ADVANCED",
     status: "LIVE",
     technologies: ["NEXTJS", "THREEJS", "TYPESCRIPT", "3D"],
     liveUrl: "/village",
     githubUrl: "https://github.com/Itaxh1/naruto-portfolio",
-    stats: { views: "3.1K", stars: 18, forks: 5 },
     timeline: "4_MONTHS",
     year: "2024",
-    lastUpdated: "JUN_1",
-    highlights: ["3D_EXPERIENCE", "THREEJS_INTEGRATION", "INTERACTIVE_DESIGN", "CREATIVE_STORYTELLING"],
+    highlights: ["3D_EXPERIENCE", "THREEJS_INTEGRATION", "INTERACTIVE_DESIGN"],
   },
 ]
 
@@ -145,7 +131,7 @@ export default function ProjectsPage() {
       setCurrentTime(
         now.toLocaleTimeString("en-US", {
           hour12: false,
-          timeZone: "America/Los_Angeles",
+          timeZone: "America/Phoenix",
         }),
       )
     }
@@ -226,7 +212,7 @@ export default function ProjectsPage() {
               <span className="text-green-400">PROJECTS</span>
             </div>
           </div>
-          <div className="text-sm text-green-600">PDT_{currentTime}</div>
+          <div className="text-sm text-green-600">MST_{currentTime}</div>
         </div>
       </motion.header>
 
@@ -368,23 +354,6 @@ export default function ProjectsPage() {
                       </div>
                     </div>
 
-                    <div className="flex flex-col items-start lg:items-end gap-2">
-                      <div className="flex gap-4 text-xs text-green-600">
-                        <span className="flex items-center gap-1">
-                          <Eye className="w-3 h-3" />
-                          {project.stats.views}
-                        </span>
-                        <span className="flex items-center gap-1">
-                          <Star className="w-3 h-3" />
-                          {project.stats.stars}
-                        </span>
-                        <span className="flex items-center gap-1">
-                          <GitFork className="w-3 h-3" />
-                          {project.stats.forks}
-                        </span>
-                      </div>
-                      <div className="text-xs text-green-700">UPDATED: {project.lastUpdated}</div>
-                    </div>
                   </div>
 
                   {/* Project Description */}
@@ -464,7 +433,7 @@ export default function ProjectsPage() {
       >
         <div className="max-w-7xl mx-auto text-center text-green-600 text-sm space-y-1">
           <div>END_OF_PROJECTS_LIST | TOTAL_DISPLAYED: {filteredProjects.length}</div>
-          <div>© 2024 ASHWIN_KUMAR.DEV | PORTFOLIO_V2.0</div>
+          <div>© {new Date().getFullYear()} ASHWIN.FYI</div>
         </div>
       </motion.footer>
     </div>

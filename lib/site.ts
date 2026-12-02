@@ -9,7 +9,7 @@ export const ALSO_KNOWN_AS = ["Ashwin Kumar", "Itaxh1"]
 
 export const HEADLINE = "AI engineer and co-founder of HiringBae"
 export const DESCRIPTION =
-  "Ashwin Kumar Uma Sankar (Ashwin Kumar) is an AI engineer and the co-founder of HiringBae, where he builds Oz: AI agents that debug SDK and API integrations. Previously at Omi, A Tiger Cub, Oregon State University and Agrosperity. M.Eng in Computer Science from Oregon State University."
+  "Ashwin Kumar Uma Sankar (Ashwin Kumar) is an AI engineer and a co-founder of HiringBae, where he builds Oz: AI agents that debug SDK and API integrations. Previously at Omi, A Tiger Cub, Oregon State University and Agrosperity. M.Eng in Computer Science from Oregon State University."
 
 export const KEYWORDS = [
   "Ashwin Kumar",

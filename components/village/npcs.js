@@ -12,7 +12,7 @@ export const NPCS = {
     robe: "#6b6f76",
     sash: "#c9a24a",
     hat: "elder",
-    intro: "Welcome to Konahapuram, traveller. Sit a moment, and I'll tell you who Ashwin is.",
+    intro: "Welcome to Konahapuram, traveler. Sit a moment, and I'll tell you who Ashwin is.",
   },
   hiringbae: {
     name: "Mei",

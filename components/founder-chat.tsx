@@ -262,7 +262,7 @@ export default function FounderChat() {
               <p className="text-[15px] leading-[1.65] text-[#3d3d39] dark:text-[#b8b8b0]">
                 Hey, I&apos;m Ashwin. Real person, not a bot.
                 <br />
-                Ask me about HiringBae, a role, or an idea.
+                Ask me about HiringBae, a role or an idea.
               </p>
               <p className={`mt-2 text-[13px] leading-[1.55] ${muted}`}>
                 {emailsVisitors

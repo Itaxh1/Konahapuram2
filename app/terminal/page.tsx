@@ -64,13 +64,7 @@ export default function HomePage() {
     "READY_FOR_INPUT",
   ])
   const [githubActivity, setGithubActivity] = useState(null)
-  const [systemStats, setSystemStats] = useState({
-    uptime: "0d 0h 0m",
-    commits: 247,
-    repositories: 0,
-    linesOfCode: 15420,
-    coffeeConsumed: 342,
-  })
+  const [systemStats, setSystemStats] = useState({ repositories: 0 })
   const [realtimeActivity, setRealtimeActivity] = useState([])
   const [isLoadingActivity, setIsLoadingActivity] = useState(true)
   const { scrollYProgress } = useScroll()
@@ -98,13 +92,8 @@ export default function HomePage() {
         setTerminalHistory((prev) => [...prev, "GITHUB_ACTIVITY_CONNECTED | REAL_TIME_FEED_ACTIVE"])
       } else {
         setTerminalHistory((prev) => [...prev, "GITHUB_API_ERROR | USING_FALLBACK_DATA"])
-        // Fallback activity
-        setRealtimeActivity([
-          "[12:34:56] PUSH_EVENT | naruto-portfolio | 2 commits | 'Added real-time GitHub integration'",
-          "[11:22:33] CREATE_EVENT | new-project | Created repository",
-          "[10:15:42] STAR_EVENT | emergency-exit-system | Repository starred",
-          "[09:45:21] PUSH_EVENT | taskpilot | 1 commit | 'Updated documentation'",
-        ])
+        // say so plainly rather than show made-up activity
+        setRealtimeActivity(["GITHUB_ACTIVITY_UNAVAILABLE | SEE github.com/Itaxh1"])
       }
 
       setIsLoadingActivity(false)
@@ -125,7 +114,7 @@ export default function HomePage() {
       setCurrentTime(
         now.toLocaleTimeString("en-US", {
           hour12: false,
-          timeZone: "America/Los_Angeles",
+          timeZone: "America/Phoenix",
         }),
       )
     }
@@ -135,30 +124,6 @@ export default function HomePage() {
     // Loading animation
     setTimeout(() => setIsLoaded(true), 500)
 
-    return () => clearInterval(interval)
-  }, [])
-
-  // System stats update
-  useEffect(() => {
-    const startTime = new Date("2024-01-01")
-    const updateStats = () => {
-      const now = new Date()
-      const diff = now.getTime() - startTime.getTime()
-      const days = Math.floor(diff / (1000 * 60 * 60 * 24))
-      const hours = Math.floor((diff % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60))
-      const minutes = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60))
-
-      setSystemStats((prev) => ({
-        ...prev,
-        uptime: `${days}d ${hours}h ${minutes}m`,
-        commits: 247 + Math.floor(Math.random() * 3),
-        linesOfCode: 15420 + Math.floor(Math.random() * 50),
-        coffeeConsumed: 342 + Math.floor(Math.random() * 2),
-      }))
-    }
-
-    updateStats()
-    const interval = setInterval(updateStats, 30000)
     return () => clearInterval(interval)
   }, [])
 
@@ -184,26 +149,26 @@ export default function HomePage() {
         response = "AVAILABLE_COMMANDS: help, about, skills, projects, contact, clear, whoami, status"
         break
       case "about":
-        response = "FULL_STACK_ENGINEER | OREGON_STATE_UNIVERSITY_GRADUATE | 2+_YEARS_EXPERIENCE"
+        response = "AI_ENGINEER | CO-FOUNDER_@_HIRINGBAE | M.ENG_OREGON_STATE | 3+_YEARS_EXPERIENCE"
         break
       case "skills":
-        response = "PYTHON | TYPESCRIPT | REACT | NODE.JS | FLASK | NEXT.JS | DOCKER | GCP"
+        response = "PYTHON | GO | TYPESCRIPT | MCP | QDRANT | KUBERNETES | POSTGRESQL | GCP"
         break
       case "projects":
-        response = `${systemStats.repositories}_REPOSITORIES | 4_LIVE_DEPLOYMENTS | CHECK_/PROJECTS_FOR_DETAILS`
+        response = `${systemStats.repositories}_REPOSITORIES | CHECK_/PROJECTS_FOR_DETAILS`
         break
       case "contact":
         response = "EMAIL: ufoundashwin@gmail.com | LINKEDIN: ashwinkumar99 | GITHUB: Itaxh1"
         break
       case "status":
-        response = "STATUS: CO-FOUNDER_&_PRODUCT_ENGINEER_@_HIRINGBAE | BUILDING_OZ | AI_EMPLOYEES_FOR_REAL_TEAMS"
+        response = "STATUS: CO-FOUNDER_&_PRODUCT_ENGINEER_@_HIRINGBAE | BUILDING_OZ | OPEN_TO_NEW_ROLES"
         break
       case "clear":
         setTerminalHistory(["TERMINAL_CLEARED"])
         setTerminalInput("")
         return
       case "whoami":
-        response = "ASHWIN_KUMAR | CO-FOUNDER_&_PRODUCT_ENGINEER_@_HIRINGBAE | BUILDING_OZ | CODE_ARCHITECT"
+        response = "ASHWIN_KUMAR | CO-FOUNDER_&_PRODUCT_ENGINEER_@_HIRINGBAE | BUILDING_OZ"
         break
       default:
         response = `COMMAND_NOT_FOUND: ${command} | TYPE 'help' FOR_AVAILABLE_COMMANDS`
@@ -216,16 +181,16 @@ export default function HomePage() {
   const sections = [
     {
       id: "intro",
-      title: "ASHWIN_KUMAR.DEV",
-      subtitle: "FULL-STACK ENGINEER.",
-      description: "PROBLEM SOLVER. CODE ARCHITECT.",
-      location: "Arizona, US",
+      title: "ASHWIN.FYI",
+      subtitle: "AI ENGINEER.",
+      description: "CO-FOUNDER OF HIRINGBAE.",
+      location: "PHOENIX, ARIZONA",
     },
     {
       id: "system",
       title: "SYSTEM_STATUS.LOG",
-      subtitle: "REAL-TIME METRICS.",
-      description: "LIVE GITHUB ACTIVITY FEED.",
+      subtitle: "BY THE NUMBERS.",
+      description: "AND LIVE GITHUB ACTIVITY.",
       location: "ACTIVE",
     },
     {
@@ -238,29 +203,29 @@ export default function HomePage() {
     {
       id: "journey",
       title: "CAREER_TIMELINE.JSON",
-      subtitle: "PROFESSIONAL JOURNEY.",
-      description: "FROM STUDENT TO ENGINEER.",
-      location: "2022-2025",
+      subtitle: "WORK HISTORY.",
+      description: "MOST RECENT FIRST.",
+      location: "2022–2026",
     },
     {
       id: "work",
       title: "SELECTED_WORKS.JSON",
-      subtitle: "DIGITAL SOLUTIONS.",
-      description: "REAL-WORLD IMPACT.",
+      subtitle: "SIDE PROJECTS.",
+      description: "WITH THEIR CODE.",
       location: "2024",
     },
     {
       id: "about",
       title: "ABOUT_ME.MD",
-      subtitle: "RECENT GRADUATE.",
-      description: "SEEKING NEW OPPORTUNITIES.",
+      subtitle: "ABOUT ME.",
+      description: "OPEN TO NEW ROLES.",
       location: "AVAILABLE",
     },
     {
       id: "contact",
       title: "CONNECT.SH",
-      subtitle: "LET'S BUILD TOGETHER.",
-      description: "AVAILABLE FOR OPPORTUNITIES.",
+      subtitle: "SAY HI.",
+      description: "EMAIL ME OR BOOK A CALL.",
       location: "READY",
     },
   ]
@@ -345,7 +310,7 @@ export default function HomePage() {
       title: "WEB_DEVELOPER",
       company: "OREGON_STATE_UNIVERSITY",
       type: "COMPLETED",
-      description: "ANGULAR_14 | DRUPAL_10 | SEO_OPTIMIZATION | PROJECT_COMPLETED",
+      description: "ANGULAR_14 | DRUPAL_10 | 40%_FASTER_PAGE_LOADS",
     },
     {
       year: "2023",
@@ -424,7 +389,7 @@ export default function HomePage() {
               </motion.div>
             )}
           </div>
-          <div className="text-sm text-green-600">PDT_{currentTime}</div>
+          <div className="text-sm text-green-600">MST_{currentTime}</div>
         </div>
       </motion.nav>
 
@@ -494,8 +459,8 @@ export default function HomePage() {
                         />
                       </div>
                       <div>LOCATION: {section.location}</div>
-                      <div>SPECIALIZATION: FULL_STACK_DEVELOPMENT</div>
-                      <div>EDUCATION: MASTER'S_COMPLETED_MARCH_2025</div>
+                      <div>SPECIALIZATION: AI_AGENTS_AND_RETRIEVAL</div>
+                      <div>EDUCATION: M.ENG_COMPUTER_SCIENCE | OREGON_STATE | 2025</div>
                       {githubActivity && (
                         <div className="flex items-center gap-2">
                           <span>GITHUB_ACTIVITY: LIVE_FEED_CONNECTED</span>
@@ -512,7 +477,7 @@ export default function HomePage() {
                           whileTap={{ scale: 0.95 }}
                           className="w-full sm:w-auto px-6 py-3 border border-green-400 text-green-400 hover:text-black transition-all duration-300"
                         >
-                          CLAW LLM [Game Generation LLM]
+                          CLAW CODE [PROMPT_TO_GAME]
                         </motion.button>
                       </Link>
                       <Link href="/village">
@@ -521,7 +486,7 @@ export default function HomePage() {
                           whileTap={{ scale: 0.95 }}
                           className="w-full sm:w-auto px-6 py-3 border border-green-400 text-green-400 hover:text-black transition-all duration-300"
                         >
-                          3D RESUME GAME [PC_ONLY]
+                          KONAHAPURAM [3D VILLAGE]
                         </motion.button>
                       </Link>
                      <Link href="https://ashwin.fyi/projects">
@@ -551,11 +516,11 @@ export default function HomePage() {
 
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-6 md:gap-8">
                       {[
-                        { label: "SYSTEM_UPTIME", value: systemStats.uptime, icon: Activity },
+                        { label: "OZ_DEVELOPERS", value: "200+", icon: Activity },
                         { label: "GITHUB_REPOS", value: systemStats.repositories, icon: Github },
-                        { label: "TOTAL_COMMITS", value: systemStats.commits, icon: Github },
-                        { label: "LINES_OF_CODE", value: systemStats.linesOfCode.toLocaleString(), icon: Code },
-                        { label: "COFFEE_CONSUMED", value: `${systemStats.coffeeConsumed} CUPS`, icon: Zap },
+                        { label: "OZ_CLI_INSTALLS", value: "10,000+", icon: Code },
+                        { label: "OMI_USERS_SERVED", value: "100,000+", icon: Zap },
+                        { label: "YEARS_SHIPPING", value: "3+", icon: Activity },
                         { label: "JOB_SEARCH_STATUS", value: "ACTIVE", icon: Activity },
                       ].map((stat, idx) => (
                         <motion.div
@@ -819,11 +784,11 @@ export default function HomePage() {
                           className="w-2 h-2 bg-green-400 rounded-full"
                         />
                       </div>
-                      <div>EDUCATION: MASTER_OF_ENGINEERING_CS | COMPLETED_MARCH_2025</div>
+                      <div>EDUCATION: MASTER_OF_ENGINEERING_CS | 2023–2025</div>
                       <div>INSTITUTION: OREGON_STATE_UNIVERSITY</div>
-                      <div>GPA: 3.6/4.0 | RECENT_GRADUATE</div>
-                      <div>EXPERIENCE: 2+_YEARS_PROFESSIONAL</div>
-                      <div>CURRENT_FOCUS: AI_EMPLOYEES_FOR_END_TO_END_WORKFLOWS</div>
+                      <div>GPA: 3.7/4.0</div>
+                      <div>EXPERIENCE: 3+_YEARS_PROFESSIONAL</div>
+                      <div>CURRENT_FOCUS: AI_AGENTS_THAT_DEBUG_SDK_AND_API_INTEGRATIONS</div>
                     </div>
 
                     <div className="space-y-6">
@@ -859,11 +824,11 @@ export default function HomePage() {
                     <div className="space-y-4">
                       <div className="text-green-300">RECENT_EXPERIENCE:</div>
                       <div className="text-green-600 text-sm space-y-2">
-                        <div>CO-FOUNDER & PRODUCT_ENGINEER @ HIRINGBAE (2026-CURRENT) | BUILDING_OZ</div>
+                        <div>CO-FOUNDER_&_PRODUCT_ENGINEER @ HIRINGBAE (2026–NOW) | BUILDING_OZ</div>
                         <div>PRODUCT_AI_ENGINEER_INTERN @ OMI (2026) | PYTHON_FLUTTER_IOS</div>
-                        <div>BACKEND_DEVELOPER @ A_TIGER_CUB (2025-2026) | KINTACT | GO_GRPC_E2EE</div>
-                        <div>WEB_DEVELOPER @ OREGON_STATE_UNIVERSITY (2024-COMPLETED)</div>
-                        <div>FOUNDING_ENGINEER @ AGROSPERITY_KIVI (2022-2023)</div>
+                        <div>BACKEND_DEVELOPER @ A_TIGER_CUB (2025–2026) | KINTACT | GO_GRPC_E2EE</div>
+                        <div>WEB_DEVELOPER @ OREGON_STATE_UNIVERSITY (2024–2025)</div>
+                        <div>FOUNDING_ENGINEER @ AGROSPERITY_KIVI (2022–2023)</div>
                         <div>DATA_ANALYST_CONSULTANT @ GENWORKS_HEALTHCARE (2022)</div>
                       </div>
                     </div>
@@ -871,11 +836,8 @@ export default function HomePage() {
                     <div className="border border-green-400 p-6 bg-green-400/5">
                       <div className="text-green-400 text-sm font-bold mb-4">CURRENTLY_BUILDING:</div>
                       <div className="text-green-600 text-sm space-y-2">
-                        <div>• HIRINGBAE: AI_EMPLOYEES_FOR_REAL_TEAMS</div>
-                        <div>• OZ: AI_AGENT_FOR_SDK_AND_API_INTEGRATION_FAILURES (TRYOZ.DEV)</div>
+                        <div>• OZ @ HIRINGBAE: AI_AGENTS_THAT_DEBUG_SDK_AND_API_INTEGRATIONS (TRYOZ.DEV)</div>
                         <div>• DEWBY (CONTRIBUTOR): THE_WEARABLE_THAT_REMEMBERS_WHAT_YOU_SAY</div>
-                        <div>• END_TO_END_WORKFLOW_AUTOMATION</div>
-                        <div>• HELPING_TEAMS_SHIP_FASTER</div>
                       </div>
                     </div>
                   </motion.div>
@@ -889,7 +851,7 @@ export default function HomePage() {
                     className="space-y-10 md:space-y-12"
                   >
                     <div className="text-green-600 text-sm">
-                      RESPONSE_TIME: WITHIN_24_HOURS | TIMEZONE: PST | AVAILABLE_FOR_INTERVIEWS
+                      RESPONSE_TIME: WITHIN_24_HOURS | TIMEZONE: MST_(PHOENIX) | AVAILABLE_FOR_INTERVIEWS
                     </div>
 
                     <div className="space-y-8">
@@ -1006,9 +968,9 @@ export default function HomePage() {
         className="border-t border-green-800 p-8 md:p-12 text-center mt-16"
       >
         <div className="text-green-600 text-sm space-y-2">
-          <div>© 2025 ASHWIN_KUMAR.DEV | ALL_RIGHTS_RESERVED</div>
-          <div>BUILT_WITH: NEXTJS + FRAMER_MOTION + GITHUB_API + PASSION</div>
-          <div>LAST_UPDATED: {new Date().toLocaleDateString()} | STATUS: BUILDING_@_HIRINGBAE</div>
+          <div>© {new Date().getFullYear()} ASHWIN.FYI</div>
+          <div>BUILT_WITH: NEXTJS + FRAMER_MOTION + GITHUB_API</div>
+          <div>STATUS: BUILDING_@_HIRINGBAE</div>
         </div>
       </motion.footer>
     </div>

@@ -48,7 +48,7 @@ const work: Job[] = [
     company: "Omi",
     link: "https://www.omi.me",
     role: "Product AI Engineer Intern",
-    period: "Sep — Nov 2026",
+    period: "Sep–Nov 2026",
     story: [
       <>
         Omi makes an open-source AI wearable that 100,000+ people use. Its biggest problem was lost recordings, so I tracked down the three
@@ -72,18 +72,18 @@ const work: Job[] = [
     company: "HiringBae",
     link: "https://hiringbae.com",
     role: "Co-Founder & Product Engineer",
-    period: "Jan 2026 — Present",
+    period: "Jan 2026–Present",
     story: [
       <>
         I co-founded HiringBae to build{" "}
         <Keyword name="Oz" href="https://tryoz.dev">
           Oz
         </Keyword>
-        , AI agents that fix SDK and API integrations. One debugs live failures against the docs for the exact version you&apos;re on, and
+        : AI agents that fix SDK and API integrations. One debugs live failures against the docs for the exact version you&apos;re on, and
         asks before it changes anything. Another writes, tests and publishes SDKs in 7+ languages.
       </>,
       <>
-        200+ developers use them from Claude Code, Cursor, Codex and Copilot. We have 10,000+ CLI installs and enterprise evaluations at
+        More than 200 developers use them from Claude Code, Cursor, Codex and Copilot. We have 10,000+ CLI installs and enterprise evaluations at
         Wells Fargo and Adyen.
       </>,
       <>
@@ -100,7 +100,7 @@ const work: Job[] = [
     company: "Agrosperity Kivi",
     link: "https://agrosperity.com",
     role: "Founding Engineer",
-    period: "Jun 2022 — Aug 2023",
+    period: "Jun 2022–Aug 2023",
     story: [
       <>
         Agrosperity Kivi lends to farmers. As a founding engineer in Chennai, I built 16 Java and Spring Boot modules serving 20,000+ monthly
@@ -140,12 +140,12 @@ const earlier: ReactNode[] = [
     <Keyword name="SCARR" href="https://github.com/decryptofy/scarr">
       SCARR
     </Keyword>
-    , an open-source side-channel analysis framework, onto C++ and JIT-compiled code that runs over 300 GB+ of traces, work later used in a
-    collaboration with Intel.
+    , an open-source side-channel analysis framework, onto C++ and JIT-compiled code that handles more than 300 GB of traces. The work
+    was later used in a collaboration with Intel.
   </>,
   <>
     And at <Keyword name="Genworks Healthcare">Genworks Healthcare</Keyword> in 2022, before the AI era, I hand-wrote the SQL and ETL
-    pipelines that pulled several data sources into one, powering its healthcare dashboards and automated reports.
+    pipelines that pulled several data sources into one for its healthcare dashboards and automated reports.
   </>,
 ]
 
@@ -179,7 +179,7 @@ const projects: Entry[] = [
     role: "Calling agents",
     company: "HVAC Calling Solutions",
     description:
-      "Calling agents piloted with 3 HVAC companies in Phoenix.",
+      "Answers inbound calls, books jobs and updates the CRM. Piloted with 3 HVAC companies in Phoenix.",
   },
 ]
 
@@ -198,7 +198,7 @@ const links: Array<{ label: string; href: string; external?: boolean }> = [
   { label: "GitHub", href: "https://github.com/Itaxh1", external: true },
   { label: "LinkedIn", href: "https://linkedin.com/in/ashwinkumar99", external: true },
   { label: "Email", href: "mailto:ufoundashwin@gmail.com" },
-  { label: "Resume", href: "/ashwin-kumar-uma-sankar-resume.pdf", external: true },
+  { label: "Résumé", href: "/ashwin-kumar-uma-sankar-resume.pdf", external: true },
   { label: "Terminal", href: "/terminal" },
   { label: "Village (3D)", href: "#village" },
 ]
@@ -363,6 +363,8 @@ function ChapterPhoto({ photo, className = "" }: { photo: Photo; className?: str
 
 // body text: lighter and a touch smaller than the headings, still 6.4:1 contrast on white and 7:1 on black
 const prose = "max-w-[40rem] space-y-5 text-[15.5px] leading-[1.75] text-[#5f5f5a] dark:text-[#9a9a94]"
+// the same text, with a thin line between one role and the next
+const roles = "max-w-[40rem] divide-y divide-[#ececea] text-[15.5px] leading-[1.75] text-[#5f5f5a] dark:divide-[#1c1c1c] dark:text-[#9a9a94]"
 
 /**
  * One role: the story on one side and its photos, whole and uncropped, stacked on the other.
@@ -414,12 +416,14 @@ function WorkSection() {
         <article className={columns}>
           <header className="mb-6 md:mb-0">
             <h3 className={`font-editorial text-[26px] leading-[1.2] tracking-[-0.01em] ${ink}`}>Along the way</h3>
-            <p className={`mt-2 text-[14.5px] leading-[1.6] ${muted}`}>2022 — 2026</p>
+            <p className={`mt-2 text-[14.5px] leading-[1.6] ${muted}`}>2022–2026</p>
           </header>
           <div>
-            <div className={prose}>
+            <div className={roles}>
               {earlier.map((paragraph, i) => (
-                <p key={i}>{paragraph}</p>
+                <p key={i} className="py-6 first:pt-0 last:pb-0">
+                  {paragraph}
+                </p>
               ))}
             </div>
             <a
@@ -440,10 +444,12 @@ function WorkSection() {
   )
 }
 
+// Frosted-glass cards, in plain white: translucent, with a bright top edge like light catching the glass.
 function Cards({ entries, single = false }: { entries: Entry[]; single?: boolean }) {
   const card =
-    "group flex h-full flex-col rounded-2xl border border-[#ececea] bg-[#fafaf9] p-6 transition-all duration-300 dark:border-[#1f1f1f] dark:bg-[#111]"
-  const hover = "hover:-translate-y-0.5 hover:border-[#dcdcd6] hover:bg-white hover:shadow-[0_14px_34px_-18px_rgba(0,0,0,0.22)] dark:hover:border-[#2c2c2c] dark:hover:bg-[#141414]"
+    "group relative flex h-full flex-col overflow-hidden rounded-2xl border border-white/70 bg-white/50 p-6 shadow-[inset_0_1px_0_rgba(255,255,255,0.9),0_1px_2px_rgba(0,0,0,0.04),0_12px_32px_-20px_rgba(0,0,0,0.18)] ring-1 ring-black/[0.05] backdrop-blur-xl backdrop-saturate-150 transition-all duration-300 dark:border-white/[0.08] dark:bg-white/[0.035] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.07),0_12px_32px_-20px_rgba(0,0,0,0.6)] dark:ring-0"
+  const hover =
+    "hover:-translate-y-0.5 hover:bg-white/65 hover:shadow-[inset_0_1px_0_rgba(255,255,255,0.95),0_1px_2px_rgba(0,0,0,0.04),0_18px_40px_-20px_rgba(0,0,0,0.24)] dark:hover:bg-white/[0.06]"
   return (
     <ul className={`grid gap-4 ${single ? "" : "sm:grid-cols-2"}`}>
       {entries.map((entry) => {
@@ -539,7 +545,7 @@ function Moments() {
           </h2>
         </div>
         <p className={`mt-2.5 max-w-[40rem] text-[14.5px] leading-[1.6] md:mt-0 ${muted}`}>
-          Startup trips, a talk at the AWS Loft, and getting outside when I can.
+          Startup trips, a talk at the AWS Loft and getting outside when I can.
         </p>
       </div>
 
@@ -585,7 +591,7 @@ function Moments() {
 function Education() {
   return (
     <p className={prose}>
-      I studied computer science in two countries. I earned my Bachelor of Technology in Computer Science at{" "}
+      I studied computer science in two countries. I earned my Bachelor of Technology in Computer Science at the{" "}
       <Keyword name="Hindustan Institute of Technology and Science" href="https://hindustanuniv.ac.in">
         Hindustan Institute of Technology and Science
       </Keyword>{" "}
@@ -608,7 +614,7 @@ const nav: Array<{ label: string; href: string; external?: boolean; always?: boo
   { label: "Projects", href: "#projects" },
   { label: "GitHub", href: "https://github.com/Itaxh1", external: true },
   { label: "LinkedIn", href: "https://linkedin.com/in/ashwinkumar99", external: true },
-  { label: "Resume", href: "/ashwin-kumar-uma-sankar-resume.pdf", external: true, always: true },
+  { label: "Résumé", href: "/ashwin-kumar-uma-sankar-resume.pdf", external: true, always: true },
 ]
 
 export default function HomePage() {
@@ -680,7 +686,7 @@ export default function HomePage() {
                       <Keyword name="Oz" href="https://tryoz.dev">
                         Oz
                       </Keyword>
-                      , AI agents that debug SDK and API integrations. Off hours, I&apos;m at pitch events and founder meetups, or
+                      : AI agents that debug SDK and API integrations. Outside work, I&apos;m at pitch events and founder meetups, or
                       contributing to{" "}
                       <Keyword name="Dewby" href="https://heydewby.com">
                         Dewby
@@ -754,7 +760,6 @@ export default function HomePage() {
 
           <footer className={`border-t border-[#ececea] py-10 text-[13.5px] leading-relaxed dark:border-[#1c1c1c] ${muted} ${columns}`}>
             <p>© {new Date().getFullYear()} {NAME}</p>
-            <p className="mt-1 md:mt-0">Still learning. Still building. Trying to make useful things a little better each time.</p>
           </footer>
         </div>
         <VillageLauncher />
