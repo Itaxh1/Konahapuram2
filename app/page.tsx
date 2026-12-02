@@ -17,7 +17,6 @@ type Entry = {
   company: string
   description: string
   link?: string
-  also?: { label: string; href: string }
 }
 
 const themeOptions: Array<{
@@ -30,83 +29,33 @@ const themeOptions: Array<{
   { value: "system", label: "System", icon: Monitor },
 ]
 
-type Job = Entry & {
-  /** where the job was, as the résumé lists it */
-  place?: string
-  now?: boolean
-  /** a second paragraph, for a second role at the same place */
-  more?: ReactNode
-  /** roles with two photos are told as a story: a large headline, paragraphs, a big photo and a small one */
-  headline?: string
-  story?: ReactNode[]
-  /** photos from this job, shown under its description */
-  photos?: Photo[]
-  stack: string[]
+type Job = {
+  company: string
+  link?: string
+  role: string
+  period: string
+  /** what I did there, in a paragraph or two */
+  story: ReactNode[]
+  /** photos from this job, shown in a row under the story */
+  photos: Photo[]
 }
 
+// roles told with their own photos
 const work: Job[] = [
   {
-    period: "Jan 2026 — Present",
-    place: "San Mateo · Tempe",
-    now: true,
-    role: "Co-Founder & Product Engineer",
-    company: "HiringBae",
-    link: "https://hiringbae.com",
-    also: { label: "tryoz.dev", href: "https://tryoz.dev" },
-    description:
-      "Building Oz: AI agents that debug SDK and API integrations and publish SDKs in 7+ languages. 200+ developers use them from Claude Code, Cursor, Codex and Copilot, with 10,000+ CLI installs and enterprise evaluations at Wells Fargo and Adyen.",
-    headline: "I co-founded HiringBae, where we build AI agents that 200+ developers use to fix their integrations.",
-    story: [
-      <>
-        Our product is{" "}
-        <Keyword name="Oz" href="https://tryoz.dev">
-          Oz
-        </Keyword>
-        . Its Coding Agent debugs live SDK and API failures against the docs for the exact version you&apos;re on, with MCP tools and
-        human approval before anything changes. Its Solutions Engineer Agent writes, tests and publishes SDKs in 7+ languages. Developers
-        run them from Claude Code, Cursor, Codex and Copilot, with 10,000+ CLI installs and enterprise evaluations at Wells Fargo and Adyen.
-      </>,
-      <>
-        Underneath, I built version-aware retrieval over 10,000+ SDK and API doc sources in Go, NATS, S3, PostgreSQL and Qdrant, and
-        self-hosted Qwen embeddings and Jina reranking that keep 200 concurrent requests under 10 seconds.
-      </>,
-    ],
-    photos: [
-      {
-        src: "/photos/team.jpg",
-        width: 1290,
-        height: 960,
-        crop: 5 / 4,
-        alt: "Ashwin taking a selfie with two HiringBae teammates in matching hoodies",
-        caption: "Team HiringBae, in the hoodies.",
-      },
-      {
-        src: "/photos/booth.jpg",
-        width: 1290,
-        height: 953,
-        alt: "Ashwin and his teammates behind the HiringBae booth table",
-        caption: "Behind the HiringBae booth.",
-      },
-    ],
-    stack: ["AI agents", "MCP", "Go", "Qdrant", "Kubernetes", "OpenTelemetry"],
-  },
-  {
-    period: "Sep — Nov 2026",
-    place: "New York",
-    role: "Product AI Engineer Intern",
     company: "Omi",
     link: "https://www.omi.me",
-    description:
-      "Python, Flutter and native iOS for an open-source AI wearable with 100,000+ users. I traced the three ways recordings were being lost and kept audio on the device until its transcript was saved, cut repeated LLM spend, and rebuilt Tasks and chat after finding Tasks drove 25% of app exits.",
-    headline: "At Omi, I worked on an open-source AI wearable that 100,000+ people use.",
+    role: "Product AI Engineer Intern",
+    period: "Sep — Nov 2026",
     story: [
       <>
-        I worked across its Python backend, Flutter app and native iOS. The biggest trust problem was lost audio, so I traced the three ways
-        recordings were being lost and changed transcript handling to keep audio on the device until its transcript was saved.
+        Omi makes an open-source AI wearable that 100,000+ people use. Its biggest problem was lost recordings, so I tracked down the three
+        ways audio went missing and made the app keep it on the device until its transcript was saved.
       </>,
+      <>Then I ran usability tests on the iOS app and rebuilt every component around what we saw. The App Store rating climbed from 3.9 to 4.5.</>,
       <>
-        I also cut repeated LLM spend by running recurring tasks in code, built an AI review harness for every contributor pull request, and
-        used PostHog to find that Tasks drove 25% of app exits, then rebuilt Tasks, Conversations and Ask Omi around what we learned.
+        PostHog showed Tasks caused 25% of app exits, so we rebuilt Tasks, Conversations and Ask Omi. I also cut repeated LLM spend and set up
+        AI review for every contributor pull request.
       </>,
     ],
     photos: [
@@ -114,9 +63,8 @@ const work: Job[] = [
         src: "/photos/omi-pendant.jpg",
         width: 1400,
         height: 933,
-        crop: 5 / 4,
         alt: "The white Omi pendant worn on a chain, by the water at sunset",
-        caption: "The Omi pendant, an open-source AI wearable.",
+        caption: "The Omi pendant.",
       },
       {
         src: "/photos/nyc-view.jpg",
@@ -126,64 +74,97 @@ const work: Job[] = [
         caption: "Manhattan at sunset, from the window in New York.",
       },
     ],
-    stack: ["Python", "Flutter", "Swift", "PostHog", "LLM evals"],
   },
   {
-    period: "Sep 2025 — Jan 2026",
-    place: "Georgia",
-    role: "Backend Developer",
-    company: "A Tiger Cub",
-    link: "https://atigercub.com",
-    description:
-      "Go and gRPC backend for Kintact, an end-to-end encrypted family app: Signal Protocol, secure media and paid storage on GCP. Also shipped its iOS app.",
-    stack: ["Go", "gRPC", "Signal Protocol", "Redis", "React Native", "GCP"],
-  },
-  {
-    period: "2024 — 2025",
-    place: "Corvallis",
-    role: "Web Developer · Research Assistant",
-    company: "Oregon State University",
-    description:
-      "Rebuilt the university's websites in Angular and Drupal, with 40% faster page loads, 50% longer sessions and a 25% lower bounce rate.",
-    more: (
+    company: "HiringBae",
+    link: "https://hiringbae.com",
+    role: "Co-Founder & Product Engineer",
+    period: "Jan 2026 — Present",
+    story: [
       <>
-        As a research assistant to Professor Vincent Immler in the PACIFIC Lab, I worked on{" "}
-        <Keyword name="SCARR" href="https://github.com/decryptofy/scarr">
-          SCARR
+        I co-founded HiringBae to build{" "}
+        <Keyword name="Oz" href="https://tryoz.dev">
+          Oz
         </Keyword>
-        , an open-source side-channel analysis framework. I moved its LRA and cache-analysis paths to C++ and JIT-compiled,
-        multi-process code that runs over 300 GB+ of trace data, work later used in a collaboration with Intel.
-      </>
-    ),
-    stack: ["Angular", "Drupal", "Web performance", "Python", "C++", "Numba"],
+        , AI agents that fix SDK and API integrations. One debugs live failures against the docs for the exact version you&apos;re on, and
+        asks before it changes anything. Another writes, tests and publishes SDKs in 7+ languages.
+      </>,
+      <>
+        200+ developers use them from Claude Code, Cursor, Codex and Copilot, with 10,000+ CLI installs and enterprise evaluations at Wells
+        Fargo and Adyen. Underneath, I built the retrieval in Go and Qdrant over 10,000+ doc sources, fast enough to keep 200 concurrent
+        requests under 10 seconds.
+      </>,
+    ],
+    photos: [
+      {
+        src: "/photos/team.jpg",
+        width: 1290,
+        height: 960,
+        alt: "Ashwin taking a selfie with two HiringBae teammates in matching hoodies",
+        caption: "Team HiringBae.",
+      },
+      {
+        src: "/photos/booth.jpg",
+        width: 1290,
+        height: 953,
+        alt: "Ashwin and his teammates behind the HiringBae booth table",
+        caption: "Behind the HiringBae booth.",
+      },
+    ],
   },
   {
-    period: "Jun 2022 — Aug 2023",
-    place: "Chennai",
-    role: "Founding Engineer",
     company: "Agrosperity Kivi",
     link: "https://agrosperity.com",
-    description:
-      "Built 16 backend modules for a farmer-lending platform with 20,000+ monthly users and 5,000+ daily transactions, plus a satellite crop-health pipeline whose score fed straight into the Kivi credit score.",
+    role: "Founding Engineer",
+    period: "Jun 2022 — Aug 2023",
+    story: [
+      <>
+        Agrosperity Kivi lends to farmers. I joined as a founding engineer at IITM Research Park in Chennai and built 16 backend modules in
+        Java and Spring Boot for 20,000+ monthly users and 5,000+ daily transactions, with lending rules stored as data so policy could change
+        without a deploy.
+      </>,
+      <>
+        I also built a satellite pipeline on Google Earth Engine that scored each farm&apos;s vegetation health and fed it straight into the
+        Kivi credit score. And I owned the integrations, from Equifax to Razorpay.
+      </>,
+    ],
     photos: [
       {
         src: "/photos/pitch-win.jpg",
         width: 1080,
         height: 810,
         alt: "Ashwin, right, holding a large Pitch to Win cheque made out to Agrosperity Tech Solutions",
-        caption: "Pitch to Win, Umagine Chennai 2023",
+        caption: "Winning Pitch to Win with Agrosperity, Umagine Chennai 2023.",
       },
     ],
-    stack: ["Java", "Spring Boot", "Kafka", "PostgreSQL", "Earth Engine"],
   },
-  {
-    period: "2022",
-    role: "Data Analyst Consultant",
-    company: "Genworks Healthcare",
-    description:
-      "Before the AI era: hand-written SQL and ETL pipelines that merged multiple data sources into one, powering healthcare dashboards and automated reports.",
-    stack: ["SQL", "ETL", "Dashboards", "Reporting"],
-  },
+]
+
+// the rest, told as plain paragraphs
+const earlier: ReactNode[] = [
+  <>
+    At{" "}
+    <Keyword name="A Tiger Cub" href="https://atigercub.com">
+      A Tiger Cub
+    </Keyword>{" "}
+    (2025–2026), I built the Go and gRPC backend for Kintact, an end-to-end encrypted family app, and shipped its iOS app.
+  </>,
+  <>
+    At{" "}
+    <Keyword name="Oregon State University" href="https://oregonstate.edu">
+      Oregon State University
+    </Keyword>{" "}
+    (2024–2025), I rebuilt the university&apos;s websites and made pages load 40% faster. In Professor Vincent Immler&apos;s lab, I moved{" "}
+    <Keyword name="SCARR" href="https://github.com/decryptofy/scarr">
+      SCARR
+    </Keyword>
+    , an open-source side-channel analysis framework, onto C++ and JIT-compiled code that runs over 300 GB+ of traces, work later used in a
+    collaboration with Intel.
+  </>,
+  <>
+    And at <Keyword name="Genworks Healthcare">Genworks Healthcare</Keyword> in 2022, before the AI era, I hand-wrote the SQL and ETL
+    pipelines behind its healthcare dashboards and reports.
+  </>,
 ]
 
 const projects: Entry[] = [
@@ -316,8 +297,9 @@ const brand: Record<string, { color: string; mark: string; logo?: string }> = {
   SCARR: { color: "#d97706", mark: "S" },
 }
 
-function Keyword({ name, href, children }: { name: string; href: string; children: ReactNode }) {
+function Keyword({ name, href, children }: { name: string; href?: string; children: ReactNode }) {
   const color = brand[name]?.color ?? "#8a8a82"
+  if (!href) return <span className="font-medium text-[#191919] dark:text-white">{children}</span>
   return (
     <a
       href={href}
@@ -359,228 +341,119 @@ function Section({ id, title, blurb, children }: { id?: string; title: string; b
   )
 }
 
-function CompanyName({ entry, className = "" }: { entry: Entry; className?: string }) {
-  if (!entry.link) return <span className={className}>{entry.company}</span>
+function CompanyName({ company, link }: { company: string; link?: string }) {
+  if (!link) return <span>{company}</span>
   return (
-    <a href={entry.link} target="_blank" rel="noopener noreferrer" className={`group inline-flex items-center gap-1 ${className}`}>
-      <span className="underline decoration-transparent decoration-1 underline-offset-[5px] transition-colors group-hover:decoration-current">{entry.company}</span>
+    <a href={link} target="_blank" rel="noopener noreferrer" className="group inline-flex items-center gap-1.5">
+      <span className="underline decoration-transparent decoration-1 underline-offset-[6px] transition-colors group-hover:decoration-current">{company}</span>
       <ArrowUpRight className="h-4 w-4 text-[#a3a39b] transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-current dark:text-[#555]" />
     </a>
   )
 }
 
-function NowBadge() {
-  return (
-    <span className="inline-flex items-center gap-1.5 rounded-full bg-[#10b981]/10 px-2 py-0.5 text-[11px] font-medium text-[#047857] dark:text-[#34d399]">
-      <span className="relative flex h-1.5 w-1.5">
-        <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#10b981] opacity-60 motion-reduce:animate-none" />
-        <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-[#10b981]" />
-      </span>
-      Now
-    </span>
-  )
-}
-
-function Logo({ company, size }: { company: string; size: number }) {
+function Logo({ company }: { company: string }) {
   const { color, mark, logo } = brand[company] ?? { color: "#8a8a82", mark: company.slice(0, 1) }
   return (
     <span
       aria-hidden
-      className="relative flex shrink-0 items-center justify-center overflow-hidden rounded-[10px] border border-black/[0.07] bg-white text-[11px] font-semibold dark:border-white/10"
-      style={{ width: size, height: size, ...(logo ? {} : { backgroundColor: `${color}1c`, color }) }}
+      className="relative flex h-6 w-6 shrink-0 items-center justify-center overflow-hidden rounded-md bg-white font-sans text-[9px] font-semibold"
+      style={logo ? undefined : { backgroundColor: `${color}1c`, color }}
     >
-      {logo ? <Image src={logo} alt="" fill sizes={`${size}px`} className="object-cover" /> : mark}
+      {logo ? <Image src={logo} alt="" fill sizes="24px" className="object-cover" /> : mark}
     </span>
   )
 }
 
-function StoryPhoto({ photo, sizes, className = "" }: { photo: Photo; sizes: string; className?: string }) {
+function Caption({ children }: { children: ReactNode }) {
+  return <figcaption className={`mt-2.5 text-[13px] leading-[1.5] ${muted}`}>{children}</figcaption>
+}
+
+function ChapterPhoto({ photo, className = "" }: { photo: Photo; className?: string }) {
   return (
     <figure className={className}>
-      <div
-        className="relative overflow-hidden rounded-md bg-[#f3f3f1] dark:bg-[#141414]"
-        style={{ aspectRatio: photo.crop ?? photo.width / photo.height }}
-      >
-        <Image src={photo.src} alt={photo.alt} fill sizes={sizes} className="object-cover" />
+      <div className="relative overflow-hidden rounded-md bg-[#f3f3f1] dark:bg-[#141414]" style={{ aspectRatio: photo.width / photo.height }}>
+        <Image src={photo.src} alt={photo.alt} fill sizes="(min-width: 1240px) 548px, (min-width: 768px) 44vw, 100vw" className="object-cover" />
       </div>
-      <figcaption className={`mt-3 text-[14px] italic leading-[1.55] ${muted}`}>{photo.caption}</figcaption>
+      <Caption>{photo.caption}</Caption>
     </figure>
   )
 }
 
-/** A role told as a story, like a magazine spread: text and a small photo on one side, a big photo on the other. */
-function Story({ job, flip }: { job: Job; flip: boolean }) {
-  const [big, small] = job.photos ?? []
+const prose = "max-w-[40rem] space-y-5 text-[16.5px] leading-[1.75] text-[#3d3d39] dark:text-[#a8a8a2]"
+
+/**
+ * One role: the story on one side and its photos, whole and uncropped, stacked on the other.
+ * The story stays in view while the photos scroll past it, and chapters swap sides as you go.
+ */
+function Chapter({ job, flip }: { job: Job; flip: boolean }) {
   return (
-    <article className="grid items-start gap-10 border-t border-[#ececea] pt-14 first:border-t-0 first:pt-0 sm:pt-16 md:grid-cols-2 md:gap-16 dark:border-[#1c1c1c]">
-      <div className={flip ? "md:order-2" : ""}>
-        <header className="flex items-center gap-3">
-          <Logo company={job.company} size={38} />
-          <div className="min-w-0">
-            <p className={`flex flex-wrap items-center gap-x-2 gap-y-1 text-[15.5px] font-semibold ${ink}`}>
-              <CompanyName entry={job} />
-              {job.now && <NowBadge />}
-            </p>
-            <p className={`mt-0.5 text-[13px] ${muted}`}>
-              {job.role} · {job.period}
-              {job.place ? ` · ${job.place}` : ""}
-            </p>
-          </div>
-        </header>
-        <h3 className={`font-editorial mt-7 text-[30px] leading-[1.18] tracking-[-0.015em] sm:text-[38px] ${ink}`}>{job.headline}</h3>
-        <div className="mt-7 space-y-5 text-[16.5px] leading-[1.75] text-[#4a4a45] dark:text-[#a8a8a2]">
-          {job.story?.map((paragraph, i) => <p key={i}>{paragraph}</p>)}
-        </div>
-        <p className={`mt-5 text-[13px] ${muted}`}>
-          <span className="sr-only">Tools: </span>
-          {job.stack.join(" · ")}
+    <article className="grid items-start gap-10 md:grid-cols-2 md:gap-16">
+      <div className={`md:sticky md:top-12 ${flip ? "md:order-2" : ""}`}>
+        <h3 className={`font-editorial flex items-center gap-3 text-[26px] leading-[1.2] tracking-[-0.01em] ${ink}`}>
+          <Logo company={job.company} />
+          <CompanyName company={job.company} link={job.link} />
+        </h3>
+        <p className={`mt-2 text-[14.5px] leading-[1.6] ${muted}`}>
+          {job.role} · {job.period}
         </p>
-        {small && <StoryPhoto photo={small} sizes="(min-width: 768px) 460px, 100vw" className="mt-10 max-w-[29rem]" />}
-      </div>
-      {big && (
-        <div className={flip ? "md:order-1" : ""}>
-          <Reveal inView delay={0.08}>
-            <StoryPhoto photo={big} sizes="(min-width: 1240px) 548px, (min-width: 768px) 46vw, 100vw" />
-          </Reveal>
+        <div className={`mt-6 ${prose}`}>
+          {job.story.map((paragraph, i) => (
+            <p key={i}>{paragraph}</p>
+          ))}
         </div>
-      )}
+      </div>
+      <div className={`space-y-8 ${flip ? "md:order-1" : ""}`}>
+        {job.photos.map((photo, i) => (
+          <Reveal key={photo.src} inView delay={0.06 * i}>
+            <ChapterPhoto photo={photo} />
+          </Reveal>
+        ))}
+      </div>
     </article>
   )
 }
 
 function WorkSection() {
-  const stories = work.filter((job) => job.headline && (job.photos?.length ?? 0) >= 2)
-  const rest = work.filter((job) => !stories.includes(job))
   return (
     <section id="work" aria-labelledby="work-title" className="scroll-mt-8 border-t border-[#ececea] py-16 sm:py-20 dark:border-[#1c1c1c]">
       <div className={`mb-12 sm:mb-16 ${columns} md:items-end`}>
         <h2 id="work-title" className={`font-editorial text-[30px] leading-[1.15] tracking-[-0.01em] ${ink}`}>
           Work
         </h2>
-        <p className={`mt-2.5 max-w-[40rem] text-[14.5px] leading-[1.6] md:mt-0 ${muted}`}>Where I&apos;ve spent my days, most recent first.</p>
+        <p className={`mt-2.5 max-w-[40rem] text-[14.5px] leading-[1.6] md:mt-0 ${muted}`}>Where I&apos;ve spent my days.</p>
       </div>
 
-      <div className="space-y-14 sm:space-y-16">
-        {stories.map((job, i) => (
-          <Story key={job.company} job={job} flip={i % 2 === 1} />
+      <div className="space-y-20 sm:space-y-28">
+        {work.map((job, i) => (
+          <Chapter key={job.company} job={job} flip={i % 2 === 1} />
         ))}
-      </div>
 
-      <div className={`mt-16 border-t border-[#ececea] pt-14 sm:mt-20 sm:pt-16 dark:border-[#1c1c1c] ${columns}`}>
-        <div className="mb-10 md:mb-0">
-          <div className="md:sticky md:top-10">
-            <h3 className={`font-editorial text-[24px] leading-[1.2] ${ink}`}>Before that</h3>
-            <p className={`mt-2 max-w-[19rem] text-[14.5px] leading-[1.6] ${muted}`}>Backend, web, research and data work, from 2022.</p>
+        <article className={columns}>
+          <header className="mb-6 md:mb-0">
+            <h3 className={`font-editorial text-[26px] leading-[1.2] tracking-[-0.01em] ${ink}`}>Along the way</h3>
+            <p className={`mt-2 text-[14.5px] leading-[1.6] ${muted}`}>2022 — 2026</p>
+          </header>
+          <div>
+            <div className={prose}>
+              {earlier.map((paragraph, i) => (
+                <p key={i}>{paragraph}</p>
+              ))}
+            </div>
+            <a
+              href="/ashwin-kumar-uma-sankar-resume.pdf"
+              target="_blank"
+              rel="noopener noreferrer"
+              className={`group mt-8 inline-flex items-center gap-1 text-[15px] font-medium ${ink}`}
+            >
+              <span className="underline decoration-[#cfcfc6] decoration-1 underline-offset-[5px] transition-colors group-hover:decoration-current dark:decoration-[#3a3a3a]">
+                View the full résumé
+              </span>
+              <ArrowUpRight className="h-4 w-4 transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
+            </a>
           </div>
-        </div>
-        <Reveal inView>
-          <div className="max-w-[40rem]">
-            <WorkList entries={rest} />
-          </div>
-        </Reveal>
+        </article>
       </div>
     </section>
-  )
-}
-
-function WorkList({ entries }: { entries: Job[] }) {
-  return (
-    <>
-      <ol className="space-y-12">
-        {entries.map((entry) => {
-          const { color, mark, logo } = brand[entry.company] ?? { color: "#8a8a82", mark: entry.company.slice(0, 1) }
-          return (
-            <li
-              key={`${entry.company}-${entry.role}`}
-              className="grid gap-x-7 gap-y-3 sm:grid-cols-[9.25rem_minmax(0,1fr)]"
-            >
-              <header className="sm:pt-[5px]">
-                <p className={`whitespace-nowrap text-[11px] font-medium uppercase tracking-[0.08em] tabular-nums ${muted}`}>{entry.period}</p>
-                {entry.place && <p className="mt-1 text-[12.5px] text-[#9a9a92] dark:text-[#6f6f6a]">{entry.place}</p>}
-              </header>
-
-              <div className="min-w-0">
-                <h3 className={`flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[17.5px] font-semibold tracking-[-0.01em] ${ink}`}>
-                  <span
-                    aria-hidden
-                    className="relative flex h-7 w-7 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-black/[0.07] bg-white text-[11px] font-semibold dark:border-white/10"
-                    style={logo ? undefined : { backgroundColor: `${color}1c`, color }}
-                  >
-                    {logo ? <Image src={logo} alt="" fill sizes="28px" className="object-cover" /> : mark}
-                  </span>
-                  <CompanyName entry={entry} />
-                  {entry.now && (
-                    <span className="inline-flex items-center gap-1.5 rounded-full bg-[#10b981]/10 px-2 py-0.5 text-[11px] font-medium text-[#047857] dark:text-[#34d399]">
-                      <span className="relative flex h-1.5 w-1.5">
-                        <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#10b981] opacity-60 motion-reduce:animate-none" />
-                        <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-[#10b981]" />
-                      </span>
-                      Now
-                    </span>
-                  )}
-                </h3>
-
-                <p className="mt-1.5 text-[15px] text-[#4a4a45] dark:text-[#b0b0aa]">
-                  {entry.role}
-                  {entry.also && (
-                    <>
-                      <span className={muted}>{" · "}</span>
-                      <a
-                        href={entry.also.href}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        style={{ "--kw": brand.Oz.color } as CSSProperties}
-                        className="underline decoration-[color:var(--kw)] decoration-2 underline-offset-4 transition-colors hover:text-[#191919] dark:hover:text-white"
-                      >
-                        {entry.also.label}
-                      </a>
-                    </>
-                  )}
-                </p>
-
-                <p className="mt-3 text-[15.5px] leading-[1.7] text-[#3d3d39] dark:text-[#a8a8a2]">{entry.description}</p>
-                {entry.more && <p className="mt-3 text-[15.5px] leading-[1.7] text-[#3d3d39] dark:text-[#a8a8a2]">{entry.more}</p>}
-
-                {entry.photos && (
-                  <div className={`mt-4 grid gap-3 ${entry.photos.length > 1 ? "grid-cols-2" : "max-w-[19rem] grid-cols-1"}`}>
-                    {entry.photos.map((photo) => (
-                      <figure key={photo.src}>
-                        <div className="relative aspect-[4/3] overflow-hidden rounded-lg bg-[#f3f3f1] ring-1 ring-black/[0.04] dark:bg-[#141414] dark:ring-white/[0.06]">
-                          <Image
-                            src={photo.src}
-                            alt={photo.alt}
-                            fill
-                            sizes="(min-width: 768px) 240px, 45vw"
-                            className="object-cover"
-                          />
-                        </div>
-                        <figcaption className={`mt-2 text-[12.5px] ${muted}`}>{photo.caption}</figcaption>
-                      </figure>
-                    ))}
-                  </div>
-                )}
-
-                <p className={`mt-4 text-[13px] leading-[1.6] ${muted}`}>
-                  <span className="sr-only">Tools: </span>
-                  {entry.stack.join(" · ")}
-                </p>
-              </div>
-            </li>
-          )
-        })}
-      </ol>
-      <a
-        href="/ashwin-kumar-uma-sankar-resume.pdf"
-        target="_blank"
-        rel="noopener noreferrer"
-        className={`group mt-8 inline-flex items-center gap-1 text-[15px] font-medium ${ink}`}
-      >
-        <span className="underline decoration-[#cfcfc6] decoration-1 underline-offset-[5px] transition-colors group-hover:decoration-current dark:decoration-[#3a3a3a]">
-          View the full résumé
-        </span>
-        <ArrowUpRight className="h-4 w-4 transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
-      </a>
-    </>
   )
 }
 
@@ -807,17 +680,17 @@ export default function HomePage() {
 
                   <div className="mt-9 space-y-6 text-[17.5px] leading-[1.75] text-[#3d3d39] dark:text-[#a8a8a2]">
                     <p>
-                      I&apos;m from Chennai and live in Phoenix now. I like building things from zero. My favourite part is the
-                      stretch where I don&apos;t know the answer yet: debugging, figuring things out, and staying with a problem
-                      until it starts to make sense.
+                      I&apos;m from Chennai and live in Phoenix now. Most of my work has been at early-stage startups, in the stretch
+                      before there&apos;s a playbook, when the job is whatever needs doing and the call is often yours to make.
+                      That&apos;s where I&apos;m happiest: building from zero and staying with a problem until it makes sense.
                     </p>
                     <p>
-                      I&apos;ve worked on university websites, a farmer-lending platform, an end-to-end encrypted family app, and
-                      most recently{" "}
+                      I was a founding engineer at a farmer-lending startup in Chennai, built the backend for an encrypted family
+                      app, and most recently worked on{" "}
                       <Keyword name="Omi" href="https://www.omi.me">
                         Omi
                       </Keyword>
-                      &apos;s AI wearable app. These days I&apos;m co-founding{" "}
+                      &apos;s AI wearable. Now I&apos;m co-founding{" "}
                       <Keyword name="HiringBae" href="https://hiringbae.com">
                         HiringBae
                       </Keyword>
@@ -825,7 +698,8 @@ export default function HomePage() {
                       <Keyword name="Oz" href="https://tryoz.dev">
                         Oz
                       </Keyword>
-                      , AI agents that debug SDK and API integrations. On the side, I contribute to{" "}
+                      , AI agents that debug SDK and API integrations. When I&apos;m not building, I&apos;m usually at a pitch event,
+                      a demo booth or a founder meetup. I also contribute to{" "}
                       <Keyword name="Dewby" href="https://heydewby.com">
                         Dewby
                       </Keyword>
