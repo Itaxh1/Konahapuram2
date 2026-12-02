@@ -256,7 +256,7 @@ export default function VillageLauncher() {
   return (
     <>
       {/* room for the bar at the very end of the page */}
-      <div ref={end} aria-hidden className="h-[124px]" />
+      <div ref={end} aria-hidden data-village-end className="h-[124px]" />
 
       <motion.div
         initial={false}

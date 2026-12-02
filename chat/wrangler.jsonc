@@ -1,0 +1,34 @@
+// The chat on ashwin.fyi: visitors' messages are emailed to Ashwin, and his email replies come back to the chat.
+//
+// One-time setup (see ../chat/README.md):
+//   npx wrangler d1 create ashwin-chat        -> put the id below
+//   npm run db:init
+//   npx wrangler secret put OWNER_EMAIL       -> the inbox that gets the chats (a verified Email Routing destination)
+//   npx wrangler deploy
+//   Email Routing: send chat@ashwin.fyi to this Worker
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "ashwin-chat",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-11-01",
+  "routes": [{ "pattern": "chat.ashwin.fyi", "custom_domain": true }],
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "ashwin-chat",
+      "database_id": "00000000-0000-0000-0000-000000000000",
+    },
+  ],
+  // sends from chat@ashwin.fyi; on the free plan only to verified addresses (Ashwin), on Workers Paid to visitors too
+  "send_email": [{ "name": "EMAIL", "allowed_sender_addresses": ["chat@ashwin.fyi"] }],
+  // per visitor IP: a burst of messages is fine, a flood is not
+  "ratelimits": [{ "name": "LIMIT", "namespace_id": "4207", "simple": { "limit": 8, "period": 60 } }],
+  "vars": {
+    "FROM_EMAIL": "chat@ashwin.fyi",
+    "SITE": "ashwin.fyi",
+    "ALLOWED_ORIGINS": "https://ashwin.fyi,https://www.ashwin.fyi,http://localhost:3000",
+    // set to "true" once the account can email any address (Workers Paid), so replies also reach visitors' inboxes
+    "EMAIL_VISITORS": "false",
+  },
+  "observability": { "enabled": true },
+}

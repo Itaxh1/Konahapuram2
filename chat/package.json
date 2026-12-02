@@ -1,0 +1,17 @@
+{
+  "name": "ashwin-chat",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy",
+    "db:init": "wrangler d1 execute ashwin-chat --remote --file schema.sql",
+    "db:init:local": "wrangler d1 execute ashwin-chat --local --file schema.sql"
+  },
+  "dependencies": {
+    "postal-mime": "4.2.1"
+  },
+  "devDependencies": {
+    "wrangler": "4.164.0"
+  }
+}

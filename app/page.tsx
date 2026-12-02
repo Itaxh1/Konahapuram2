@@ -7,6 +7,7 @@ import { Monitor, Moon, Sun, ArrowUpRight, CalendarDays } from "lucide-react"
 import { useEffect, useState, type CSSProperties, type ReactNode } from "react"
 import { useTheme } from "next-themes"
 import VillageLauncher from "@/components/village-launcher"
+import FounderChat from "@/components/founder-chat"
 import { CALENDLY_URL, NAME } from "@/lib/site"
 
 type ThemeChoice = "light" | "dark" | "system"
@@ -786,6 +787,7 @@ export default function HomePage() {
           </footer>
         </div>
         <VillageLauncher />
+        <FounderChat />
       </div>
     </MotionConfig>
   )
