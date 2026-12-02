@@ -1,14 +1,12 @@
 // The chat on ashwin.fyi: visitors' messages are emailed to Ashwin, and his email replies come back to the chat.
 //
-// One-time setup (see ../chat/README.md):
-//   npx wrangler d1 create ashwin-chat        -> put the id below
-//   npm run db:init
-//   npx wrangler secret put OWNER_EMAIL       -> the inbox that gets the chats (a verified Email Routing destination)
-//   npx wrangler deploy
-//   Email Routing: send chat@ashwin.fyi to this Worker
+// Deploy changes with `npm run deploy` from this folder. Set up once:
+//   the D1 database below, its tables (`npm run db:init`), the OWNER_EMAIL secret (the inbox that gets the chats,
+//   a verified Email Routing destination), and an Email Routing rule sending chat@ashwin.fyi to this Worker.
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "ashwin-chat",
+  "account_id": "c1ffcb4c06cf2ff9df0dca93acb26509",
   "main": "src/index.ts",
   "compatibility_date": "2026-11-01",
   "routes": [{ "pattern": "chat.ashwin.fyi", "custom_domain": true }],
@@ -16,7 +14,7 @@
     {
       "binding": "DB",
       "database_name": "ashwin-chat",
-      "database_id": "00000000-0000-0000-0000-000000000000",
+      "database_id": "cf9dfdd8-e27f-461c-b880-93bbd0da5026",
     },
   ],
   // sends from chat@ashwin.fyi; on the free plan only to verified addresses (Ashwin), on Workers Paid to visitors too
