@@ -1,0 +1,23 @@
+// The site, built by OpenNext and served as a Cloudflare Worker.
+// Workers Builds runs `pnpm run build` (OpenNext) and then `npx wrangler deploy` with this file.
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  // must match the Worker's name in the Cloudflare dashboard
+  "name": "konahapuram2",
+  "main": ".open-next/worker.js",
+  "compatibility_date": "2026-05-23",
+  "compatibility_flags": ["nodejs_compat"],
+  "assets": {
+    "directory": ".open-next/assets",
+    "binding": "ASSETS",
+  },
+  "services": [
+    {
+      "binding": "WORKER_SELF_REFERENCE",
+      "service": "konahapuram2",
+    },
+  ],
+  "observability": {
+    "enabled": true,
+  },
+}
