@@ -51,16 +51,16 @@ const work: Job[] = [
     period: "Sep–Nov 2026",
     story: [
       <>
-        Omi makes an open-source AI wearable that 100,000+ people use. Its biggest problem was lost recordings, so I tracked down the three
-        ways audio went missing and made the app keep it on the device until its transcript was saved.
+        Omi is an open-source AI wearable that 100,000+ people use to remember their day, so the worst thing it can do is lose a recording. I
+        found the three ways audio went missing, and now the app keeps it on the phone until the transcript is saved.
       </>,
       <>
-        Then I ran usability tests on the iOS app and rebuilt every component around what we saw. PostHog showed Tasks caused 25% of app
-        exits, so Tasks, Conversations and Ask Omi went first.
+        Then I ran usability tests and watched where people got stuck. PostHog showed Tasks caused 25% of app exits, so I rebuilt Tasks
+        first, then Conversations, Ask Omi and the rest.
       </>,
       <>
-        The App Store rating climbed from 3.9 to 4.5. Behind the scenes, I also cut repeated LLM spend and set up AI review for every
-        contributor pull request.
+        By the time I left, the App Store rating had gone from 3.9 to 4.5. Fewer people noticed the rest: I cut repeated LLM spend and set
+        up AI review for every contributor pull request.
       </>,
     ],
     photos: [
@@ -75,20 +75,20 @@ const work: Job[] = [
     period: "Jan 2026–Present",
     story: [
       <>
-        I co-founded HiringBae to build{" "}
+        Integrations break in boring ways: the docs say one thing and the SDK version you&apos;re on does another. In January 2026 I
+        co-founded HiringBae to build{" "}
         <Keyword name="Oz" href="https://tryoz.dev">
           Oz
         </Keyword>
-        : AI agents that fix SDK and API integrations. One debugs live failures against the docs for the exact version you&apos;re on, and
-        asks before it changes anything. Another writes, tests and publishes SDKs in 7+ languages.
+        . Its first agent debugs against the docs for your exact version, and asks before it changes anything.
       </>,
       <>
-        More than 200 developers use them from Claude Code, Cursor, Codex and Copilot. We have 10,000+ CLI installs and enterprise evaluations at
-        Wells Fargo and Adyen.
+        A second agent writes, tests and publishes SDKs in 7+ languages. More than 200 developers use Oz from Claude Code, Cursor, Codex and Copilot.
+        The CLI has 10,000+ installs, and we have paying customers.
       </>,
       <>
-        Underneath, I built the retrieval layer in Go and Qdrant over 10,000+ SDK and API doc sources, with self-hosted embeddings and
-        reranking that keep 200 concurrent requests under 10 seconds.
+        My part is mostly underneath: the retrieval layer in Go and Qdrant over 10,000+ doc sources, with our own embeddings and reranking,
+        so 200 requests at once come back in under 10 seconds.
       </>,
     ],
     photos: [
@@ -103,12 +103,16 @@ const work: Job[] = [
     period: "Jun 2022–Aug 2023",
     story: [
       <>
-        Agrosperity Kivi lends to farmers. As a founding engineer in Chennai, I built 16 Java and Spring Boot modules serving 20,000+ monthly
-        users and 5,000+ daily transactions, with lending rules kept as data so policy could change without a deploy.
+        Before Oregon, USA, I was a founding engineer at Agrosperity Kivi in Chennai, which lends to farmers. I built 16 Java and Spring Boot
+        modules that grew to serve 20,000+ users a month and 5,000+ transactions a day.
       </>,
       <>
-        I also built a satellite pipeline on Google Earth Engine that scored each farm&apos;s vegetation health and fed it straight into the
-        Kivi credit score. And I owned the integrations, from Equifax to Razorpay.
+        Many farmers had little credit history, so I built a satellite pipeline on Google Earth Engine that scored each farm&apos;s vegetation
+        health and fed it into the Kivi credit score.
+      </>,
+      <>
+        I kept the lending rules as data, so policy could change without a deploy, and owned the integrations, from Equifax to Razorpay. In
+        2023 we won Pitch to Win at Umagine Chennai.
       </>,
     ],
     photos: [
@@ -124,28 +128,28 @@ const earlier: ReactNode[] = [
     <Keyword name="A Tiger Cub" href="https://atigercub.com">
       A Tiger Cub
     </Keyword>{" "}
-    (2025–2026), I built the Go and gRPC backend for Kintact, an end-to-end encrypted family app, using the Signal Protocol for messages
-    and GCP for secure media and paid storage. I also shipped its iOS app.
+    (2025–2026), I worked on Kintact, an app that lets families message and share photos with no one else reading along. I built its Go
+    and gRPC backend on the Signal Protocol, with GCP for media and paid storage, and shipped the iOS app.
   </>,
   <>
-    At{" "}
+    While I studied at{" "}
     <Keyword name="Oregon State University" href="https://oregonstate.edu">
       Oregon State University
-    </Keyword>{" "}
-    (2024–2025), I rebuilt the university&apos;s websites in Angular and Drupal, with 40% faster page loads, 50% longer sessions and a 25%
-    lower bounce rate.
+    </Keyword>
+    , I rebuilt the university&apos;s websites in Angular and Drupal (2024–2025). Pages loaded 40% faster, people stayed 50% longer and the
+    bounce rate fell by 25%.
   </>,
   <>
-    In Professor Vincent Immler&apos;s lab, I moved{" "}
+    In Professor Vincent Immler&apos;s lab, I worked on{" "}
     <Keyword name="SCARR" href="https://github.com/decryptofy/scarr">
       SCARR
     </Keyword>
-    , an open-source side-channel analysis framework, onto C++ and JIT-compiled code that handles more than 300 GB of traces. The work
-    was later used in a collaboration with Intel.
+    , an open-source framework for side-channel analysis: reading a chip&apos;s secrets from its power traces. I moved it onto C++ and
+    JIT-compiled code so it could handle more than 300 GB of traces, and the work was later used in a collaboration with Intel.
   </>,
   <>
-    And at <Keyword name="Genworks Healthcare">Genworks Healthcare</Keyword> in 2022, before the AI era, I hand-wrote the SQL and ETL
-    pipelines that pulled several data sources into one for its healthcare dashboards and automated reports.
+    And back in 2022, before the AI era, I was at <Keyword name="Genworks Healthcare">Genworks Healthcare</Keyword>, hand-writing the SQL
+    and ETL pipelines that pulled several data sources into one for its healthcare dashboards and automated reports.
   </>,
 ]
 
@@ -669,25 +673,25 @@ export default function HomePage() {
 
                   <div className="mt-9 space-y-6 text-[17.5px] leading-[1.75] text-[#3d3d39] dark:text-[#a8a8a2]">
                     <p>
-                      I&apos;m from Chennai and live in Phoenix now. Most of my work has been at early-stage startups, before
-                      there&apos;s a playbook, when the job is whatever needs doing and the call is often yours to make. That&apos;s
-                      where I&apos;m happiest: building from zero and staying with a problem until it clicks.
+                      I&apos;m from Chennai and live in Phoenix now. Most of what I know came from reading other people&apos;s code
+                      until I could see why it broke. My best days start on a call with a customer, watching where their setup gets
+                      stuck, and end with the fix live before anyone files a ticket.
                     </p>
                     <p>
-                      I was a founding engineer at a farmer-lending startup in Chennai, then worked on{" "}
+                      In Chennai, I was a founding engineer at a farmer-lending startup. Since then I&apos;ve worked on{" "}
                       <Keyword name="Omi" href="https://www.omi.me">
                         Omi
                       </Keyword>
-                      &apos;s AI wearable. Now I&apos;m a co-founder of{" "}
+                      &apos;s AI wearable, and I also co-founded{" "}
                       <Keyword name="HiringBae" href="https://hiringbae.com">
                         HiringBae
                       </Keyword>
-                      , where we build{" "}
+                      , the company behind{" "}
                       <Keyword name="Oz" href="https://tryoz.dev">
                         Oz
                       </Keyword>
-                      : AI agents that debug SDK and API integrations. Outside work, I&apos;m at pitch events and founder meetups, or
-                      contributing to{" "}
+                      : AI agents that debug SDK and API integrations. Outside work, I&apos;m usually around other
+                      founders, at pitch events and meetups, or helping out on{" "}
                       <Keyword name="Dewby" href="https://heydewby.com">
                         Dewby
                       </Keyword>

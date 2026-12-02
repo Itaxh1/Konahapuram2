@@ -11,7 +11,7 @@ export const LOCATION_INFO = {
   hiringbae: {
     title: "HiringBae",
     description:
-      "Co-Founder & Product Engineer (2026–Present): Building Oz, two AI agents used by 200+ developers across Claude Code, Cursor, Codex and Copilot, with 10,000+ CLI installs and enterprise evaluations at Wells Fargo and Adyen.\n🛠️ Coding Agent: debugs live SDK and API failures against version-specific docs, with MCP tools and human approval gates\n📦 Solutions Engineer Agent: generates, tests and publishes SDKs in 7+ languages\n🔎 Version-aware retrieval over 10,000+ SDK and API doc sources on Go, NATS, S3, PostgreSQL and Qdrant\n⚡ Self-hosted Qwen embeddings and Jina reranking: 200 concurrent requests under 10s\n🌐 hiringbae.com · tryoz.dev",
+      "Co-Founder & Product Engineer (2026–Present): Building Oz, two AI agents used by 200+ developers across Claude Code, Cursor, Codex and Copilot, with 10,000+ CLI installs and paying customers.\n🛠️ Coding Agent: debugs live SDK and API failures against version-specific docs, with MCP tools and human approval gates\n📦 Solutions Engineer Agent: generates, tests and publishes SDKs in 7+ languages\n🔎 Version-aware retrieval over 10,000+ SDK and API doc sources on Go, NATS, S3, PostgreSQL and Qdrant\n⚡ Self-hosted Qwen embeddings and Jina reranking: 200 concurrent requests under 10s\n🌐 hiringbae.com · tryoz.dev",
     skills: ["AI Agents", "MCP", "Go", "Qdrant", "Kubernetes", "OpenTelemetry"],
   },
   atigercub: {
