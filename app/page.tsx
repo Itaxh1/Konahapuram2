@@ -3,11 +3,11 @@
 import Link from "next/link"
 import Image from "next/image"
 import { MotionConfig, motion } from "framer-motion"
-import { Monitor, Moon, Sun, ArrowUpRight } from "lucide-react"
+import { Monitor, Moon, Sun, ArrowUpRight, CalendarDays } from "lucide-react"
 import { useEffect, useState, type CSSProperties, type ReactNode } from "react"
 import { useTheme } from "next-themes"
 import VillageLauncher from "@/components/village-launcher"
-import { NAME } from "@/lib/site"
+import { CALENDLY_URL, NAME } from "@/lib/site"
 
 type ThemeChoice = "light" | "dark" | "system"
 
@@ -52,10 +52,13 @@ const work: Job[] = [
         Omi makes an open-source AI wearable that 100,000+ people use. Its biggest problem was lost recordings, so I tracked down the three
         ways audio went missing and made the app keep it on the device until its transcript was saved.
       </>,
-      <>Then I ran usability tests on the iOS app and rebuilt every component around what we saw. The App Store rating climbed from 3.9 to 4.5.</>,
       <>
-        PostHog showed Tasks caused 25% of app exits, so we rebuilt Tasks, Conversations and Ask Omi. I also cut repeated LLM spend and set up
-        AI review for every contributor pull request.
+        Then I ran usability tests on the iOS app and rebuilt every component around what we saw. PostHog showed Tasks caused 25% of app
+        exits, so Tasks, Conversations and Ask Omi went first.
+      </>,
+      <>
+        The App Store rating climbed from 3.9 to 4.5. Behind the scenes, I also cut repeated LLM spend and set up AI review for every
+        contributor pull request.
       </>,
     ],
     photos: [
@@ -90,9 +93,12 @@ const work: Job[] = [
         asks before it changes anything. Another writes, tests and publishes SDKs in 7+ languages.
       </>,
       <>
-        200+ developers use them from Claude Code, Cursor, Codex and Copilot, with 10,000+ CLI installs and enterprise evaluations at Wells
-        Fargo and Adyen. Underneath, I built the retrieval in Go and Qdrant over 10,000+ doc sources, fast enough to keep 200 concurrent
-        requests under 10 seconds.
+        200+ developers use them from Claude Code, Cursor, Codex and Copilot. We have 10,000+ CLI installs and enterprise evaluations at
+        Wells Fargo and Adyen.
+      </>,
+      <>
+        Underneath, I built the retrieval layer in Go and Qdrant over 10,000+ SDK and API doc sources, with self-hosted embeddings and
+        reranking that keep 200 concurrent requests under 10 seconds.
       </>,
     ],
     photos: [
@@ -119,9 +125,8 @@ const work: Job[] = [
     period: "Jun 2022 — Aug 2023",
     story: [
       <>
-        Agrosperity Kivi lends to farmers. I joined as a founding engineer at IITM Research Park in Chennai and built 16 backend modules in
-        Java and Spring Boot for 20,000+ monthly users and 5,000+ daily transactions, with lending rules stored as data so policy could change
-        without a deploy.
+        Agrosperity Kivi lends to farmers. As a founding engineer in Chennai, I built 16 Java and Spring Boot modules serving 20,000+ monthly
+        users and 5,000+ daily transactions, with lending rules kept as data so policy could change without a deploy.
       </>,
       <>
         I also built a satellite pipeline on Google Earth Engine that scored each farm&apos;s vegetation health and fed it straight into the
@@ -147,14 +152,19 @@ const earlier: ReactNode[] = [
     <Keyword name="A Tiger Cub" href="https://atigercub.com">
       A Tiger Cub
     </Keyword>{" "}
-    (2025–2026), I built the Go and gRPC backend for Kintact, an end-to-end encrypted family app, and shipped its iOS app.
+    (2025–2026), I built the Go and gRPC backend for Kintact, an end-to-end encrypted family app, using the Signal Protocol for messages
+    and GCP for secure media and paid storage. I also shipped its iOS app.
   </>,
   <>
     At{" "}
     <Keyword name="Oregon State University" href="https://oregonstate.edu">
       Oregon State University
     </Keyword>{" "}
-    (2024–2025), I rebuilt the university&apos;s websites and made pages load 40% faster. In Professor Vincent Immler&apos;s lab, I moved{" "}
+    (2024–2025), I rebuilt the university&apos;s websites in Angular and Drupal, with 40% faster page loads, 50% longer sessions and a 25%
+    lower bounce rate.
+  </>,
+  <>
+    In Professor Vincent Immler&apos;s lab, I moved{" "}
     <Keyword name="SCARR" href="https://github.com/decryptofy/scarr">
       SCARR
     </Keyword>
@@ -163,7 +173,7 @@ const earlier: ReactNode[] = [
   </>,
   <>
     And at <Keyword name="Genworks Healthcare">Genworks Healthcare</Keyword> in 2022, before the AI era, I hand-wrote the SQL and ETL
-    pipelines behind its healthcare dashboards and reports.
+    pipelines that pulled several data sources into one, powering its healthcare dashboards and automated reports.
   </>,
 ]
 
@@ -274,12 +284,12 @@ const photoColumns: Photo[][] = [
     { src: "/photos/aws-talk.jpg", width: 1400, height: 787, alt: "Ashwin holding a microphone and talking to a room of people with laptops", caption: "AWS Loft" },
   ],
   [
-    { src: "/photos/yc.jpg", width: 1290, height: 903, alt: "Ashwin and two friends standing beside a Y Combinator sign", caption: "At Y Combinator" },
+    { src: "/photos/ride.jpg", width: 1105, height: 1113, alt: "Ashwin sitting on a motorcycle on a misty road", caption: "On the road" },
     { src: "/photos/wander-2.jpg", width: 1050, height: 1400, crop: 1, alt: "Ashwin beside a waterfall in the green forest at Silver Falls, Oregon", caption: "Silver Falls, Oregon" },
   ],
   [
     { src: "/photos/sunset-ride.jpg", width: 933, height: 1400, crop: 4 / 5, alt: "Ashwin in a helmet on a sport bike at the side of a road at sunset near Carmel-by-the-Sea, California", caption: "Carmel-by-the-Sea, California" },
-    { src: "/photos/ride.jpg", width: 1105, height: 1113, crop: 16 / 10, alt: "Ashwin sitting on a motorcycle on a misty road", caption: "On the road" },
+    { src: "/photos/yc.jpg", width: 1290, height: 903, alt: "Ashwin and two friends standing beside a Y Combinator sign", caption: "At Y Combinator" },
   ],
 ]
 
@@ -379,7 +389,8 @@ function ChapterPhoto({ photo, className = "" }: { photo: Photo; className?: str
   )
 }
 
-const prose = "max-w-[40rem] space-y-5 text-[16.5px] leading-[1.75] text-[#3d3d39] dark:text-[#a8a8a2]"
+// body text: lighter and a touch smaller than the headings, still 6.4:1 contrast on white and 7:1 on black
+const prose = "max-w-[40rem] space-y-5 text-[15.5px] leading-[1.75] text-[#5f5f5a] dark:text-[#9a9a94]"
 
 /**
  * One role: the story on one side and its photos, whole and uncropped, stacked on the other.
@@ -601,7 +612,7 @@ function Moments() {
 
 function Education() {
   return (
-    <p className="text-[17.5px] leading-[1.75] text-[#3d3d39] dark:text-[#a8a8a2]">
+    <p className={prose}>
       I studied computer science in two countries. I earned my Bachelor of Technology in Computer Science at{" "}
       <Keyword name="Hindustan Institute of Technology and Science" href="https://hindustanuniv.ac.in">
         Hindustan Institute of Technology and Science
@@ -680,13 +691,12 @@ export default function HomePage() {
 
                   <div className="mt-9 space-y-6 text-[17.5px] leading-[1.75] text-[#3d3d39] dark:text-[#a8a8a2]">
                     <p>
-                      I&apos;m from Chennai and live in Phoenix now. Most of my work has been at early-stage startups, in the stretch
-                      before there&apos;s a playbook, when the job is whatever needs doing and the call is often yours to make.
-                      That&apos;s where I&apos;m happiest: building from zero and staying with a problem until it makes sense.
+                      I&apos;m from Chennai and live in Phoenix now. Most of my work has been at early-stage startups, before
+                      there&apos;s a playbook, when the job is whatever needs doing and the call is often yours to make. That&apos;s
+                      where I&apos;m happiest: building from zero and staying with a problem until it clicks.
                     </p>
                     <p>
-                      I was a founding engineer at a farmer-lending startup in Chennai, built the backend for an encrypted family
-                      app, and most recently worked on{" "}
+                      I was a founding engineer at a farmer-lending startup in Chennai, then worked on{" "}
                       <Keyword name="Omi" href="https://www.omi.me">
                         Omi
                       </Keyword>
@@ -694,12 +704,12 @@ export default function HomePage() {
                       <Keyword name="HiringBae" href="https://hiringbae.com">
                         HiringBae
                       </Keyword>
-                      , where we&apos;re building{" "}
+                      , where we build{" "}
                       <Keyword name="Oz" href="https://tryoz.dev">
                         Oz
                       </Keyword>
-                      , AI agents that debug SDK and API integrations. When I&apos;m not building, I&apos;m usually at a pitch event,
-                      a demo booth or a founder meetup. I also contribute to{" "}
+                      , AI agents that debug SDK and API integrations. Off hours, I&apos;m at pitch events and founder meetups, or
+                      contributing to{" "}
                       <Keyword name="Dewby" href="https://heydewby.com">
                         Dewby
                       </Keyword>
@@ -726,12 +736,24 @@ export default function HomePage() {
               <DewbyCard entry={contributing[0]} />
             </Section>
 
-            <Section title="Say hi" blurb="Email is the easiest way to reach me.">
+            <Section title="Say hi" blurb="Email me, or grab 30 minutes on my calendar.">
               <a
                 href="mailto:ufoundashwin@gmail.com"
                 className={`font-editorial break-all text-[26px] underline decoration-[#cfcfc6] decoration-1 underline-offset-[8px] transition-colors hover:decoration-current sm:text-[32px] dark:decoration-[#3a3a3a] ${ink}`}
               >
                 ufoundashwin@gmail.com
+              </a>
+              <a
+                href={CALENDLY_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                className={`group mt-6 flex w-fit items-center gap-2.5 text-[16px] font-medium ${ink}`}
+              >
+                <CalendarDays className="h-[18px] w-[18px] text-[#8a8a82]" strokeWidth={1.75} />
+                <span className="underline decoration-[#cfcfc6] decoration-1 underline-offset-[5px] transition-colors group-hover:decoration-current dark:decoration-[#3a3a3a]">
+                  Book a 30-minute call
+                </span>
+                <ArrowUpRight className="h-4 w-4 text-[#a3a39b] transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5 dark:text-[#555]" />
               </a>
               <ul className="mt-8 flex flex-wrap gap-x-6 gap-y-3 text-[15px] text-[#3d3d39] dark:text-[#b8b8b0]">
                 {links
