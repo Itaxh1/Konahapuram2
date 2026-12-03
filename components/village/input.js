@@ -28,11 +28,3 @@ export const KEY_ACTIONS = {
 export function resetInput() {
   for (const key of Object.keys(input)) input[key] = false
 }
-
-// The touch joystick reports w/a/s/d booleans.
-export function setTouchDirections(directions) {
-  input.forward = !!directions.w
-  input.back = !!directions.s
-  input.left = !!directions.a
-  input.right = !!directions.d
-}

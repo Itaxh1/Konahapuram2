@@ -46,6 +46,10 @@ export type Bridge = {
   talk: (id: string) => void
   close: () => void
   setDay: (day: boolean) => void
+  /** step inside a building, or back out */
+  enter: (id: string) => void
+  leave: () => void
+  inside: () => string | null
 }
 
 const nameOf = (id: string) => PLACES.find((p) => p.id === id)?.name ?? id
@@ -109,6 +113,7 @@ export function createVillageApi(b: Bridge) {
         "konahapuram.goTo(place) walks you there with Hana, the guide, and returns what the villager says. goTo(place, { walk: true }) walks the whole way instead of arriving at once.",
         "konahapuram.talk(place) hears a villager's story without walking there.",
         "konahapuram.look() says where you are, who's talking and which places you haven't heard yet.",
+        "konahapuram.enter(place) steps inside a building; konahapuram.leave() steps back out. Every building has a room with things to find.",
         "konahapuram.close() closes the dialogue. konahapuram.setTime('day' | 'night') changes the time of day.",
         "To play by hand: WASD or the arrow keys walk, Shift runs, E talks, Q opens Hana's phone, Esc closes.",
       ].join("\n")
@@ -131,6 +136,7 @@ export function createVillageApi(b: Bridge) {
         nearest: here.slice(0, 3).map(({ p, d }) => ({ place: p.name, metres: Math.round(d) })),
         walkingTo: walking ? nameOf(walking) : null,
         talkingTo: talking && d ? `${d.npc.name} at ${nameOf(talking)}` : null,
+        inside: b.inside() ? nameOf(b.inside() as string) : null,
         time: b.isDay() ? "day" : "night",
         goal: GOAL,
         ...progress(),
@@ -162,6 +168,22 @@ export function createVillageApi(b: Bridge) {
     close() {
       b.close()
       return "Closed."
+    },
+
+    async enter(place: string) {
+      const id = placeOrError(place)
+      await ready()
+      b.close()
+      b.enter(id)
+      await until(() => b.inside() === id, 3000)
+      return { inside: nameOf(id), note: "Walk around, or call konahapuram.leave() to go back out." }
+    },
+
+    async leave() {
+      if (!b.inside()) return "You're already outside."
+      b.leave()
+      await until(() => b.inside() === null, 3000)
+      return "You're back outside."
     },
 
     setTime(time: "day" | "night") {

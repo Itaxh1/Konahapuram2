@@ -1,28 +1,41 @@
 "use client"
 
-import { memo, Suspense, useCallback, useEffect, useMemo, useRef } from "react"
-import { Canvas, useFrame } from "@react-three/fiber"
+import { memo, Suspense, useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react"
+import { Canvas, useFrame, useThree } from "@react-three/fiber"
+import { useGLTF } from "@react-three/drei"
 import * as THREE from "three"
 import Player from "./player"
 import { Guide } from "./guide"
 import { Villagers } from "./villagers"
-import { applyNight, getMaterials } from "./materials"
+import { applyNight, applyPhotoTextures, getMaterials } from "./materials"
 import { BambooGrove, CedarForest, Collider, NoticeBoard, Rock, Shrubs, Signpost, StoneLanterns, Trees } from "./props"
 import { Forge, Machiya, MarketSquare, Pagoda, Shrine, TempleHall, ToriiGate } from "./buildings"
 import {
   Atmosphere,
+  FallenPetals,
   FallingPetals,
   Fireflies,
   Ground,
   KoiPond,
+  LanternGlows,
   LanternLights,
   Mountains,
   Paths,
   RockGarden,
   SteppingStones,
+  WindClock,
 } from "./environment"
 import { Effects } from "./effects"
 import { Grass } from "./grass"
+import { startTextureDetail } from "./textures"
+import { Interiors } from "./interiors"
+import { Combat, TrainingGround, TrueSight } from "./arts-scene"
+import { BanditCamp } from "./bandits"
+import { getRoomSnapshot, subscribeRoom } from "./interior-state"
+import { VillageLife } from "./life"
+import { modelsLoading } from "./rig"
+import { prepareSound } from "./sfx"
+import { MODELS } from "./assets"
 
 // ---------- layout ----------
 // Building positions match the zones in locations.js.
@@ -166,6 +179,9 @@ const FOREST_GAPS = [
   [0, -118, 16],
 ]
 
+// the flame of each stone lantern, for the night halos
+const LANTERN_FLAMES = LANTERNS.map(([x, z]) => [x, 2.06, z])
+
 const FIREFLY_AREAS = [
   [-27, -27, 14],
   [-26, 26, 14],
@@ -180,7 +196,7 @@ const FIREFLY_AREAS = [
 const Village = memo(function Village({ isDayMode, onSelect }) {
   return (
     <group>
-      <Ground />
+      <Ground paths={PATHS} />
       <Grass paths={PATHS} />
       <Paths segments={PATHS} />
       <Mountains />
@@ -263,8 +279,13 @@ const Village = memo(function Village({ isDayMode, onSelect }) {
       <Shrubs items={SHRUBS} />
       <StoneLanterns items={LANTERNS} />
 
+      <FallenPetals trees={SAKURA} />
       <FallingPetals />
       {!isDayMode && <Fireflies areas={FIREFLY_AREAS} />}
+      {!isDayMode && <LanternGlows points={LANTERN_FLAMES} />}
+      <VillageLife isDayMode={isDayMode} />
+      <TrainingGround position={[0, 0, 74]} />
+      <BanditCamp />
       <BoundaryWalls />
     </group>
   )
@@ -318,10 +339,70 @@ function Signposts() {
   )
 }
 
-function ReadySignal({ onReady }) {
+// Holds back the ReadySignal beside it until every model file has loaded. One URL per call: an
+// array is cached apart from the single files, so it would load and parse them all again.
+function ModelsLoaded() {
+  for (const url of MODELS) useGLTF(url)
+  return null
+}
+
+// The loading screen stays up until the village is finished: models loaded (see ModelsLoaded),
+// full-size and photo textures painted, every shader compiled and a couple of frames drawn.
+// Nothing is drawn before then (`onCompiled` starts the frame loop): a shader first met while
+// drawing freezes the page until it's built, while compileAsync builds them all off the main thread.
+// Nobody sees a half-built village. Once the models are in, the village shows within 12 s regardless.
+function ReadySignal({ onReady, onCompiled }) {
+  const gl = useThree((s) => s.gl)
+  const scene = useThree((s) => s.scene)
+  const camera = useThree((s) => s.camera)
+  const finish = useRef(null)
+  const drawn = useRef(-1)
   useEffect(() => {
-    onReady && onReady()
-  }, [onReady])
+    let done = false
+    finish.current = () => {
+      if (done) return
+      done = true
+      onReady && onReady()
+    }
+    const limit = setTimeout(finish.current, 12000)
+    // both were started earlier, alongside the models; this only waits for them to finish
+    Promise.all([startTextureDetail({ urgent: true }), applyPhotoTextures({ fade: false })])
+      // and for React to add the last models to the scene
+      .then(() => new Promise((resolve) => (function check() { modelsLoading() ? requestAnimationFrame(check) : resolve() })()))
+      // every shader, hidden rooms included, so a first look somewhere new doesn't stall either;
+      // built for the effects' buffer (linear, not tone-mapped), which is where every frame is drawn
+      .then(() => {
+        const buffer = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType })
+        gl.setRenderTarget(buffer)
+        const compiled = gl.compileAsync(scene, camera)
+        gl.setRenderTarget(null)
+        buffer.dispose()
+        return compiled
+      })
+      .then(() => {
+        if (done) return
+        // look up each shader's uniforms now, while the GPU is idle: in the first frame each lookup
+        // waits behind the texture uploads queued ahead of it
+        gl.info.programs.forEach((program) => program.getUniforms())
+        // and upload every texture, hidden ones included, rather than mid-walk on first sight
+        scene.traverse((o) => {
+          for (const material of o.material ? [].concat(o.material) : []) {
+            for (const value of Object.values(material)) if (value?.isTexture) gl.initTexture(value)
+            for (const uniform of Object.values(material.uniforms ?? {})) if (uniform?.value?.isTexture) gl.initTexture(uniform.value)
+          }
+        })
+        drawn.current = 0
+        onCompiled()
+      })
+    return () => {
+      done = true
+      clearTimeout(limit)
+    }
+  }, [onReady, onCompiled, gl, scene, camera])
+  // the first frames upload the textures, still behind the loading screen
+  useFrame(() => {
+    if (drawn.current >= 0 && ++drawn.current === 2) finish.current()
+  })
   return null
 }
 
@@ -336,16 +417,70 @@ function BoundaryWalls() {
   )
 }
 
-// A slow aerial orbit for the homepage preview: no controls, just the village.
-function CinematicCamera() {
-  const target = useMemo(() => new THREE.Vector3(0, 4, 0), [])
-  useFrame((state) => {
-    const t = state.clock.elapsedTime * 0.045 + 2.2
-    const r = 78 + Math.sin(t * 2.3) * 8
-    state.camera.position.set(Math.cos(t) * r, 30 + Math.sin(t * 1.7) * 5, Math.sin(t) * r)
-    state.camera.lookAt(target)
+// Each small thing far away costs a draw call (and a shadow draw) for a few pixels. A few times a
+// second, meshes too small to see at their distance move to a layer the camera doesn't draw, and
+// text too far to read goes too. Glowing things stay: at night a far lantern still reads.
+// Tiny parts cast no shadow: theirs would be a few blurred texels.
+const _center = new THREE.Vector3()
+function CullSmall() {
+  const ref = useRef()
+  const tick = useRef(0)
+  useFrame(({ camera }, dt) => {
+    tick.current -= dt
+    if (tick.current > 0 || !ref.current) return
+    tick.current = 0.25
+    // indoors the village isn't drawn, so there's nothing to sort
+    if (!ref.current.parent.visible) return
+    ref.current.parent.traverse((o) => {
+      // hidden meshes (colliders) stay put: the player's collision rays only see layer 0
+      if (!o.isMesh || !o.visible || o.isInstancedMesh || o.isSkinnedMesh) return
+      const mat = Array.isArray(o.material) ? o.material[0] : o.material
+      if (mat.emissiveIntensity > 0 && mat.emissive.getHex() !== 0) return
+      const sphere = o.geometry.boundingSphere ?? (o.geometry.computeBoundingSphere(), o.geometry.boundingSphere)
+      const r = sphere.radius * o.matrixWorld.getMaxScaleOnAxis()
+      if (r > 1.5) return
+      if (r < 0.3) o.castShadow = false
+      _center.copy(sphere.center).applyMatrix4(o.matrixWorld)
+      o.layers.set(_center.distanceTo(camera.position) > (mat.isTroikaTextMaterial ? 45 : 8 + r * 110) ? 1 : 0)
+    })
   })
-  return null
+  return <group ref={ref} />
+}
+
+// Three rebuilds every lit shader whenever the number of point lights it draws with changes, a
+// stall of up to a second. Near groups and rooms hide and show lights as you walk, so spare lights
+// at zero brightness stand in for hidden ones and the count stays the same. Runs after the other
+// frame callbacks (which hide things) and before the composer draws.
+function SteadyLights() {
+  const scene = useThree((s) => s.scene)
+  const group = useRef()
+  const lights = useRef([])
+  const tick = useRef(0)
+  useFrame((_, dt) => {
+    const spares = group.current.children
+    // find the lights now and then; rooms and night add and remove them
+    if ((tick.current -= dt) <= 0) {
+      tick.current = 1
+      lights.current = []
+      scene.traverse((o) => o.isPointLight && o.parent !== group.current && lights.current.push(o))
+    }
+    let all = 0
+    let shown = 0
+    for (const light of lights.current) {
+      let o = light
+      let visible = true
+      while (o.parent) {
+        visible &&= o.visible
+        o = o.parent
+      }
+      if (o !== scene) continue // removed since the last look
+      all++
+      if (visible) shown++
+    }
+    while (spares.length < all - shown) group.current.add(new THREE.PointLight(0xffffff, 0, 1))
+    spares.forEach((spare, i) => (spare.visible = i < all - shown))
+  }, 0.9)
+  return <group ref={group} />
 }
 
 function NightSwitch({ isDayMode }) {
@@ -358,7 +493,6 @@ function NightSwitch({ isDayMode }) {
 /**
  * @param {{
  *   isDayMode?: boolean,
- *   preview?: boolean,
  *   active?: boolean,
  *   controls?: boolean,
  *   onSelectLocation?: (id: string) => void,
@@ -369,9 +503,8 @@ function NightSwitch({ isDayMode }) {
  *   onError?: (error: unknown) => void,
  * }} props
  */
-export default function VillageScene({
+function VillageScene({
   isDayMode = true,
-  preview = false,
   active = true,
   controls = true,
   onSelectLocation,
@@ -392,6 +525,17 @@ export default function VillageScene({
 
   // make sure materials exist before the first frame
   getMaterials()
+  // behind the loading screen, start the photo textures downloading and the detail maps painting
+  // now, alongside the models, rather than after them
+  useEffect(() => {
+    applyPhotoTextures({ fade: false })
+    startTextureDetail({ urgent: true })
+    prepareSound()
+  }, [])
+  // inside a building, the village outside stops drawing
+  const { inside } = useSyncExternalStore(subscribeRoom, getRoomSnapshot, getRoomSnapshot)
+  const outside = !inside
+  const [dpr, setDpr] = useState([1, 1.25])
 
   // stable callbacks, so re-renders of the page don't rebuild the village
   const latest = useRef({ onSelectLocation, onNear, onInteract, onArrive, onReady })
@@ -399,39 +543,56 @@ export default function VillageScene({
   const select = useCallback((id) => latest.current.onSelectLocation && latest.current.onSelectLocation(id), [])
   const near = useCallback((id) => latest.current.onNear && latest.current.onNear(id), [])
   const interact = useCallback((id) => latest.current.onInteract && latest.current.onInteract(id), [])
-  const ready = useCallback(() => latest.current.onReady && latest.current.onReady(), [])
+  const [shown, setShown] = useState(false)
+  const [compiled, setCompiled] = useState(false)
+  const onCompiled = useCallback(() => setCompiled(true), [])
+  const ready = useCallback(() => {
+    setShown(true)
+    latest.current.onReady && latest.current.onReady()
+  }, [])
   const arrive = useCallback((id) => latest.current.onArrive && latest.current.onArrive(id), [])
 
   return (
     <div className="relative h-full w-full">
       <Canvas
         shadows
-        frameloop={active ? "always" : "never"}
-        dpr={preview ? [1, 1.25] : [1, 1.5]}
-        camera={{ position: [0, 6, -98], fov: preview ? 50 : 58, near: 0.5, far: 1400 }}
+        frameloop={active && (compiled || shown) ? "always" : "never"}
+        dpr={dpr}
+        camera={{ position: [0, 6, -98], fov: 58, near: 0.5, far: 1400 }}
         gl={{ antialias: true, stencil: false, powerPreference: "high-performance" }}
         onCreated={({ gl }) => {
           gl.toneMappingExposure = 1.0
         }}
       >
         <NightSwitch isDayMode={isDayMode} />
-        <Atmosphere isDayMode={isDayMode} shadowSize={preview ? 1024 : 2048} />
+        <SteadyLights />
+        <WindClock />
+        <Atmosphere isDayMode={isDayMode} />
         {!isDayMode && <LanternLights points={NIGHT_LIGHTS} />}
-        <Effects isDayMode={isDayMode} preview={preview} />
+        <Effects isDayMode={isDayMode} outside={outside} onDpr={setDpr} monitor={shown} />
         <Suspense fallback={null}>
-          <Village isDayMode={isDayMode} onSelect={preview ? undefined : select} />
-          {preview ? (
-            <CinematicCamera />
-          ) : (
-            <>
-              <Player isDayMode={isDayMode} active={active} controls={controls} onNear={near} onInteract={interact} onArrive={arrive} />
-              <Guide isDayMode={isDayMode} />
-              <Villagers />
-            </>
-          )}
-          <ReadySignal onReady={ready} />
+          <group visible={outside}>
+            <Village isDayMode={isDayMode} onSelect={select} />
+            <CullSmall />
+          </group>
+          <Player isDayMode={isDayMode} active={active} controls={controls} onNear={near} onInteract={interact} onArrive={arrive} />
+          <group visible={outside}>
+            <Guide isDayMode={isDayMode} />
+            <Villagers />
+            <CullSmall />
+          </group>
+          <Interiors isDayMode={isDayMode} />
+          <Combat />
+          {outside && <TrueSight />}
+          <Suspense fallback={null}>
+            <ModelsLoaded />
+            <ReadySignal onReady={ready} onCompiled={onCompiled} />
+          </Suspense>
         </Suspense>
       </Canvas>
     </div>
   )
 }
+
+// the page re-renders on every HUD change; the village only needs to when its own props change
+export default memo(VillageScene)

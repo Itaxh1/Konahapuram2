@@ -1,12 +1,14 @@
 "use client"
 
-import { memo, useMemo, useRef } from "react"
+import { memo, useEffect, useMemo, useRef } from "react"
 import { useFrame } from "@react-three/fiber"
 import { Billboard } from "@react-three/drei"
 import * as THREE from "three"
 import { Collider, NameLabel } from "./props"
 import { NPCS, talking } from "./npcs"
 import { DESTINATIONS, angleDelta, playerPos } from "./tour"
+import { emote } from "./interior-state"
+import { targets } from "./combat"
 
 const TURN_TO_YOU = 8 // villagers turn to face you inside this distance
 const BUBBLE_AT = 14 // and show a speech bubble inside this one
@@ -122,7 +124,21 @@ const Villager = memo(function Villager({ id, npc }) {
     const stop = DESTINATIONS[id]?.stop ?? [0, 0]
     return Math.atan2(stop[0] - x, stop[1] - z)
   }, [id, x, z])
-  const st = useRef({ heading: rest, seed: (x * 13.7 + z * 7.3) % 6.28, show: 0 })
+  const st = useRef({ heading: rest, seed: (x * 13.7 + z * 7.3) % 6.28, show: 0, wave: 0, wasNear: false, hit: -1, hitKind: null })
+  // sparring: a shuriken makes them flinch, an orb spins them round, lightning makes them shake
+  useEffect(() => {
+    targets.set(`v:${id}`, {
+      x,
+      z,
+      y: 1.1,
+      r: 0.6,
+      hit: (kind) => {
+        st.current.hit = 0
+        st.current.hitKind = kind
+      },
+    })
+    return () => targets.delete(`v:${id}`)
+  }, [id, x, z])
 
   const mats = useMemo(
     () => ({
@@ -146,16 +162,37 @@ const Villager = memo(function Villager({ id, npc }) {
     s.heading += angleDelta(s.heading, want) * (1 - Math.exp(-5 * dt))
     if (root.current) root.current.rotation.y = s.heading
 
-    // breathing, and a little sway; more animated while talking
-    if (body.current) body.current.position.y = Math.sin(t * 1.7) * 0.012
+    // a wave when you first walk up
+    const close = d < TURN_TO_YOU
+    if (close && !s.wasNear && !isTalking) s.wave = 1.8
+    s.wasNear = close
+    s.wave = Math.max(0, s.wave - dt)
+    const waving = s.wave > 0 && !isTalking
+
+    // breathing, and a little sway; more animated while talking; a bow back when you bow
+    const sinceBow = performance.now() / 1000 - emote.bowAt - 0.3
+    const bowing = sinceBow > 0 && sinceBow < 1.3 && d < 14 ? Math.sin((Math.PI * sinceBow) / 1.3) * 0.42 : 0
+    if (s.hit >= 0) s.hit += dt
+    const hitK = s.hit >= 0 && s.hit < 1.2 ? s.hit : -1
+    if (hitK < 0) s.hit = -1
+    if (body.current) {
+      const hop = hitK >= 0 ? Math.max(0, Math.sin(hitK * 5)) * (s.hitKind === "orb" ? 0.45 : 0.18) * Math.exp(-hitK * 2) : 0
+      body.current.position.y = Math.sin(t * 1.7) * 0.012 + hop
+      body.current.position.x = hitK >= 0 && s.hitKind === "palm" ? (Math.random() - 0.5) * 0.06 * (1.2 - hitK) : 0
+      const flinch = hitK >= 0 ? -Math.sin(Math.min(1, hitK * 3) * Math.PI) * 0.35 : 0
+      body.current.rotation.x += (bowing + flinch - body.current.rotation.x) * (1 - Math.exp(-14 * dt))
+      body.current.rotation.y = hitK >= 0 && s.hitKind === "orb" ? Math.min(1, hitK / 0.9) * Math.PI * 2 : 0
+    }
     if (head.current) {
       head.current.rotation.x = isTalking ? Math.sin(t * 5.2) * 0.07 : Math.sin(t * 0.6) * 0.03
-      head.current.rotation.y = isTalking ? Math.sin(t * 1.3) * 0.12 : Math.sin(t * 0.4) * 0.15
+      // now and then, a longer look around
+      const glance = Math.sin(t * 0.13) > 0.85 ? Math.sin(t * 0.9) * 0.6 : 0
+      head.current.rotation.y = isTalking ? Math.sin(t * 1.3) * 0.12 : Math.sin(t * 0.4) * 0.15 + glance
     }
     if (rArm.current) {
-      const target = isTalking ? -1.15 + Math.sin(t * 4.1) * 0.25 : -0.05 + Math.sin(t * 1.1) * 0.03
+      const target = isTalking ? -1.15 + Math.sin(t * 4.1) * 0.25 : waving ? -2.75 : -0.05 + Math.sin(t * 1.1) * 0.03
       rArm.current.rotation.x += (target - rArm.current.rotation.x) * (1 - Math.exp(-8 * dt))
-      rArm.current.rotation.z = isTalking ? -0.25 : 0
+      rArm.current.rotation.z = isTalking ? -0.25 : waving ? -0.25 + Math.sin(t * 10) * 0.35 : 0
     }
     if (lArm.current) lArm.current.rotation.x = isTalking ? Math.sin(t * 2.3) * 0.12 : Math.sin(t * 1.1 + 1) * 0.03
 

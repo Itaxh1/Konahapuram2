@@ -4,15 +4,28 @@ import { useMemo, useRef } from "react"
 import { useFrame } from "@react-three/fiber"
 import { Text } from "@react-three/drei"
 import * as THREE from "three"
-import { clothMaterial, getMaterials, lanternMaterial } from "./materials"
-import { curvedBeamGeometry, roofGeometry, sagCurve } from "./geometry"
-import { Chochin, Collider, Instanced, LanternString, NameLabel, NoticeBoard, StoneLanterns } from "./props"
+import { bannerMaterial, clothMaterial, getMaterials, lanternMaterial } from "./materials"
+import { curvedBeamGeometry, eaveTilesGeometry, roofGeometry, sagCurve } from "./geometry"
+import { TEX_TIER } from "./textures"
+import { Chochin, Collider, Instanced, LanternString, NoticeBoard, StoneLanterns } from "./props"
+import { FORGE_URL, HALL_URL, MACHIYA_URL, PAGODA_URL, SHRINE_URL, StallModel, StaticModel, TORII_URL } from "./assets"
+import { ModelBoundary } from "./rig"
+import { Near } from "./near"
 
 // Every building is drawn facing -z in its own space; `rotation` turns it to face its path.
 
 function Roof({ y = 0, material, castShadow = true, ...opts }) {
+  const m = getMaterials()
   const geometry = useMemo(() => roofGeometry(opts), [JSON.stringify(opts)]) // eslint-disable-line react-hooks/exhaustive-deps
-  return <mesh geometry={geometry} material={material} position={[0, y, 0]} castShadow={castShadow} receiveShadow />
+  // round end tiles along the eaves of kawara roofs; too small to matter on phones
+  const tiled = TEX_TIER > 0 && (material === m.roofTile || material === m.roofTileDark)
+  const ends = useMemo(() => (tiled ? eaveTilesGeometry(opts) : null), [tiled, JSON.stringify(opts)]) // eslint-disable-line react-hooks/exhaustive-deps
+  return (
+    <group position={[0, y, 0]}>
+      <mesh geometry={geometry} material={material} castShadow={castShadow} receiveShadow />
+      {ends && <mesh geometry={ends} material={material} />}
+    </group>
+  )
 }
 
 function Box({ size, position, material, rotation, cast = true, receive = true }) {
@@ -44,12 +57,13 @@ function Building({ position, rotation = 0, locationId, onSelect, children }) {
 
 // ---------- torii gate ----------
 
-export function ToriiGate({ position, rotation = 0, scale = 1, plaque = true }) {
+// The gate built in code: shown if the Blender model can't load.
+function ToriiShell({ plaque }) {
   const m = getMaterials()
   const kasagi = curvedBeamGeometry({ length: 15.5, height: 0.55, depth: 1.15, curve: 0.75 })
   const shimaki = curvedBeamGeometry({ length: 14.4, height: 0.55, depth: 0.95, curve: 0.62 })
   return (
-    <group position={position} rotation={[0, rotation, 0]} scale={scale}>
+    <group>
       {[-4.6, 4.6].map((x) => (
         <group key={x} position={[x, 0, 0]}>
           <mesh position={[0, 5, 0]} material={m.vermilion} castShadow receiveShadow>
@@ -75,20 +89,32 @@ export function ToriiGate({ position, rotation = 0, scale = 1, plaque = true }) 
           <Box size={[1.5, 2.1, 0.14]} position={[0, 0, 0]} material={m.lacquer} />
           <Box size={[1.25, 1.85, 0.05]} position={[0, 0, -0.08]} material={m.gold} cast={false} />
           <Box size={[1.1, 1.7, 0.05]} position={[0, 0, -0.1]} material={m.lacquer} cast={false} />
-          <Text
-            position={[0, 0, -0.14]}
-            rotation={[0, Math.PI, 0]}
-            fontSize={0.3}
-            color="#e4c06a"
-            anchorX="center"
-            anchorY="middle"
-            maxWidth={0.4}
-            textAlign="center"
-            lineHeight={1.05}
-          >
-            {"A\nS\nH"}
-          </Text>
         </group>
+      )}
+    </group>
+  )
+}
+
+export function ToriiGate({ position, rotation = 0, scale = 1, plaque = true }) {
+  return (
+    <group position={position} rotation={[0, rotation, 0]} scale={scale}>
+      <ModelBoundary fallback={<ToriiShell plaque={plaque} />}>
+        <StaticModel url={TORII_URL} />
+      </ModelBoundary>
+      {plaque && (
+        <Text
+          position={[0, 8.45, -0.45]}
+          rotation={[0, Math.PI, 0]}
+          fontSize={0.42}
+          color="#e4c06a"
+          anchorX="center"
+          anchorY="middle"
+          maxWidth={0.6}
+          textAlign="center"
+          lineHeight={1.05}
+        >
+          {"A\nS\nH"}
+        </Text>
       )}
       <Collider position={[-4.6, 2, 0]} size={[1.3, 4, 1.3]} />
       <Collider position={[4.6, 2, 0]} size={[1.3, 4, 1.3]} />
@@ -98,7 +124,8 @@ export function ToriiGate({ position, rotation = 0, scale = 1, plaque = true }) 
 
 // ---------- the Summary Hall: a temple hall with a two-tier roof ----------
 
-export function TempleHall({ position, rotation = 0, onSelect }) {
+// The hall built in code: shown if the Blender model can't load.
+function TempleHallShell() {
   const m = getMaterials()
   const pillars = useMemo(() => {
     const items = []
@@ -115,7 +142,7 @@ export function TempleHall({ position, rotation = 0, onSelect }) {
   const shoji = [-4.8, -2.4, 2.4, 4.8]
 
   return (
-    <Building position={position} rotation={rotation} locationId="konohaVillage" onSelect={onSelect}>
+    <>
       {/* stone podium and steps */}
       <Box size={[20, 1.2, 15]} position={[0, 0.6, 0]} material={m.stoneBase} />
       {[0, 1, 2].map((k) => {
@@ -150,8 +177,7 @@ export function TempleHall({ position, rotation = 0, onSelect }) {
           <boxGeometry args={[0.38, 1.1, 0.7]} />
         </mesh>
       ))}
-      {/* big entrance lantern, offering box, incense burner */}
-      <Chochin position={[0, 3.9, -5.0]} scale={2.1} hang={0.6} />
+      {/* offering box, incense burner */}
       <group position={[0, 1.2, -6.3]}>
         <Box size={[2.4, 0.9, 1]} position={[0, 0.45, 0]} material={m.woodDark} />
         <Box size={[2.5, 0.1, 1.1]} position={[0, 0.95, 0]} material={m.woodMid} />
@@ -168,16 +194,29 @@ export function TempleHall({ position, rotation = 0, onSelect }) {
           <coneGeometry args={[1.1, 0.7, 6]} />
         </mesh>
       </group>
+    </>
+  )
+}
+
+export function TempleHall({ position, rotation = 0, onSelect }) {
+  return (
+    <Building position={position} rotation={rotation} locationId="konohaVillage" onSelect={onSelect}>
+      {/* the hall, offering box and incense burner: the Blender model, or the code-built version */}
+      <ModelBoundary fallback={<TempleHallShell />}>
+        <StaticModel url={HALL_URL} />
+      </ModelBoundary>
+      {/* big entrance lantern */}
+      <Chochin position={[0, 3.9, -5.0]} scale={2.1} hang={0.6} />
       <Collider position={[0, 2, 0]} size={[20.4, 4, 15.4]} />
       <Collider position={[0, 2, -14]} size={[1.8, 4, 1.8]} />
-      <NameLabel position={[0, 16.2, 0]} name="Summary Hall" />
     </Building>
   )
 }
 
 // ---------- the Education Pagoda: five storeys ----------
 
-export function Pagoda({ position, rotation = 0, onSelect }) {
+// The pagoda built in code: shown if the Blender model can't load.
+function PagodaShell() {
   const m = getMaterials()
   const tiers = useMemo(() => {
     const list = []
@@ -195,7 +234,7 @@ export function Pagoda({ position, rotation = 0, onSelect }) {
   }, [])
 
   return (
-    <Building position={position} rotation={rotation} locationId="education" onSelect={onSelect}>
+    <>
       <Box size={[10, 1, 10]} position={[0, 0.5, 0]} material={m.stoneBase} />
       {[0, 1].map((k) => {
         const top = 0.66 - k * 0.33
@@ -251,21 +290,26 @@ export function Pagoda({ position, rotation = 0, onSelect }) {
           <sphereGeometry args={[0.24, 12, 10]} />
         </mesh>
       </group>
+    </>
+  )
+}
+
+export function Pagoda({ position, rotation = 0, onSelect }) {
+  return (
+    <Building position={position} rotation={rotation} locationId="education" onSelect={onSelect}>
+      <ModelBoundary fallback={<PagodaShell />}>
+        <StaticModel url={PAGODA_URL} />
+      </ModelBoundary>
       <Collider position={[0, 2, 0]} size={[10.4, 4, 10.4]} />
-      <NameLabel position={[0, tiers.topY + 7.5, 0]} name="Education" />
     </Building>
   )
 }
 
 // ---------- merchant houses (machiya) for each company ----------
 
-export function Machiya({ position, rotation = 0, locationId, onSelect, name, role, color, textColor = "#ffffff" }) {
+// The walls and roofs, built in code: shown if the Blender model can't load.
+function MachiyaShell({ W, D, front }) {
   const m = getMaterials()
-  const W = 11
-  const D = 8.5
-  const noren = clothMaterial(color)
-  const lantern = lanternMaterial(color)
-  const front = -D / 2
   const bars = useMemo(() => {
     const items = []
     for (const x of [-3.5, 3.5]) {
@@ -274,9 +318,8 @@ export function Machiya({ position, rotation = 0, locationId, onSelect, name, ro
     return items
   }, [front])
   const barGeo = useMemo(() => new THREE.BoxGeometry(0.09, 0.75, 0.09), [])
-
   return (
-    <Building position={position} rotation={rotation} locationId={locationId} onSelect={onSelect}>
+    <>
       <Box size={[W + 0.4, 0.35, D + 0.4]} position={[0, 0.175, 0]} material={m.stoneDark} />
       {/* ground floor: dark timber, lattice street front */}
       <Box size={[W, 3.4, D]} position={[0, 0.35 + 1.7, 0]} material={m.woodDark} />
@@ -286,10 +329,47 @@ export function Machiya({ position, rotation = 0, locationId, onSelect, name, ro
         </mesh>
       ))}
       <Box size={[2.8, 2.9, 0.1]} position={[0, 1.8, front - 0.02]} material={m.lacquer} cast={false} />
+      {/* pent roof over the street front */}
+      <mesh position={[0, 3.62, front - 0.62]} rotation={[-0.3, 0, 0]} material={m.roofTile} castShadow receiveShadow>
+        <boxGeometry args={[W + 0.9, 0.12, 1.7]} />
+      </mesh>
+      {/* upper floor: plaster with mushiko slot windows */}
+      <Box size={[W - 0.2, 2.5, D - 0.6]} position={[0, 3.75 + 1.25, 0]} material={m.plasterWarm} />
+      {[-3.5, 3.5].map((x) => (
+        <Box key={x} size={[1.9, 0.85, 0.06]} position={[x, 5.0, front + 0.3]} material={m.windowSlot} cast={false} />
+      ))}
+      <Instanced geometry={barGeo} material={m.plasterWarm} items={bars} castShadow={false} />
+      {/* blank signboard (the name is written on it by Machiya) */}
+      <group position={[0, 5.0, front + 0.24]}>
+        <Box size={[3.9, 1.1, 0.12]} position={[0, 0, 0]} material={m.woodDark} cast={false} />
+        <Box size={[3.6, 0.85, 0.06]} position={[0, 0, -0.07]} material={m.woodLight} cast={false} />
+      </group>
+      <Box size={[W + 0.1, 0.3, D - 0.4]} position={[0, 6.2, 0]} material={m.woodDark} />
+      <Roof y={6.3} material={m.roofTile} width={W + 2.2} depth={D + 1.6} height={2.5} ridge={0.8} ridgeDepth={0.03} sag={1.45} lift={0.32} fascia={0.24} />
+      <Box size={[(W + 2.2) * 0.8, 0.34, 0.5]} position={[0, 8.9, 0]} material={m.ridge} />
+    </>
+  )
+}
+
+export function Machiya({ position, rotation = 0, locationId, onSelect, name, role, color, textColor = "#ffffff" }) {
+  const m = getMaterials()
+  const W = 11
+  const D = 8.5
+  const noren = bannerMaterial(color)
+  const lantern = lanternMaterial(color)
+  const front = -D / 2
+  const shell = <MachiyaShell W={W} D={D} front={front} />
+
+  return (
+    <Building position={position} rotation={rotation} locationId={locationId} onSelect={onSelect}>
+      {/* walls and roofs: the Blender model, or the code-built shell if it can't load */}
+      <ModelBoundary fallback={shell}>
+        <StaticModel url={MACHIYA_URL} />
+      </ModelBoundary>
       {/* noren: the split entrance curtain in the company's colour */}
       {[-0.92, 0, 0.92].map((x) => (
         <mesh key={x} position={[x, 2.72, front - 0.22]} material={noren}>
-          <planeGeometry args={[0.86, 1.15]} />
+          <planeGeometry args={[0.86, 1.15, 2, 8]} />
         </mesh>
       ))}
       <Box size={[3.0, 0.08, 0.08]} position={[0, 3.32, front - 0.22]} material={m.woodLight} cast={false} />
@@ -298,26 +378,10 @@ export function Machiya({ position, rotation = 0, locationId, onSelect, name, ro
       </Text>
       <Chochin position={[-1.95, 2.75, front - 0.45]} material={lantern} scale={0.85} />
       <Chochin position={[1.95, 2.75, front - 0.45]} material={lantern} scale={0.85} />
-      {/* pent roof over the street front */}
-      <mesh position={[0, 3.62, front - 0.62]} rotation={[-0.3, 0, 0]} material={m.roofTile} castShadow receiveShadow>
-        <boxGeometry args={[W + 0.9, 0.12, 1.7]} />
-      </mesh>
-      {/* upper floor: plaster with mushiko slot windows and a signboard */}
-      <Box size={[W - 0.2, 2.5, D - 0.6]} position={[0, 3.75 + 1.25, 0]} material={m.plasterWarm} />
-      {[-3.5, 3.5].map((x) => (
-        <Box key={x} size={[1.9, 0.85, 0.06]} position={[x, 5.0, front + 0.3]} material={m.windowSlot} cast={false} />
-      ))}
-      <Instanced geometry={barGeo} material={m.plasterWarm} items={bars} castShadow={false} />
-      <group position={[0, 5.0, front + 0.24]}>
-        <Box size={[3.9, 1.1, 0.12]} position={[0, 0, 0]} material={m.woodDark} cast={false} />
-        <Box size={[3.6, 0.85, 0.06]} position={[0, 0, -0.07]} material={m.woodLight} cast={false} />
-        <Text position={[0, 0, -0.11]} rotation={[0, Math.PI, 0]} fontSize={0.42} color="#2a1a0e" anchorX="center" anchorY="middle" maxWidth={3.4} textAlign="center">
-          {name}
-        </Text>
-      </group>
-      <Box size={[W + 0.1, 0.3, D - 0.4]} position={[0, 6.2, 0]} material={m.woodDark} />
-      <Roof y={6.3} material={m.roofTile} width={W + 2.2} depth={D + 1.6} height={2.5} ridge={0.8} ridgeDepth={0.03} sag={1.45} lift={0.32} fascia={0.24} />
-      <Box size={[(W + 2.2) * 0.8, 0.34, 0.5]} position={[0, 8.9, 0]} material={m.ridge} />
+      {/* the shop's name on the signboard (the model's board, or the shell's) */}
+      <Text position={[0, 5.0, front + 0.13]} rotation={[0, Math.PI, 0]} fontSize={0.42} color="#2a1a0e" anchorX="center" anchorY="middle" maxWidth={3.4} textAlign="center">
+        {name}
+      </Text>
       {/* bench with a red cloth, for passers-by */}
       <group position={[3.7, 0, front - 1.5]}>
         <Box size={[2.2, 0.1, 0.75]} position={[0, 0.5, 0]} material={m.woodLight} />
@@ -327,7 +391,6 @@ export function Machiya({ position, rotation = 0, locationId, onSelect, name, ro
         ))}
       </group>
       <Collider position={[0, 2, 0]} size={[W + 0.4, 4, D + 0.4]} />
-      <NameLabel position={[0, 11.2, 0]} name={name} />
     </Building>
   )
 }
@@ -362,7 +425,8 @@ function Smoke({ position }) {
   )
 }
 
-export function Forge({ position, rotation = 0, onSelect, isDayMode }) {
+// The smithy built in code: shown if the Blender model can't load.
+function ForgeShell() {
   const m = getMaterials()
   const logs = useMemo(() => {
     const items = []
@@ -374,16 +438,8 @@ export function Forge({ position, rotation = 0, onSelect, isDayMode }) {
     return items
   }, [])
   const logGeo = useMemo(() => new THREE.CylinderGeometry(0.17, 0.17, 1, 8), [])
-  const fireLight = useRef()
-  useFrame((state) => {
-    if (fireLight.current) {
-      const t = state.clock.elapsedTime
-      fireLight.current.intensity = (isDayMode ? 6 : 26) * (0.85 + Math.sin(t * 13) * 0.08 + Math.sin(t * 7.3) * 0.07)
-    }
-  })
-
   return (
-    <Building position={position} rotation={rotation} locationId="skills" onSelect={onSelect}>
+    <>
       <Box size={[9, 0.25, 7.6]} position={[0, 0.125, 0]} material={m.stoneDark} />
       {/* back and side walls, open front */}
       <Box size={[8.4, 3.4, 0.3]} position={[0, 1.95, 3.5]} material={m.woodCharred} />
@@ -397,10 +453,7 @@ export function Forge({ position, rotation = 0, onSelect, isDayMode }) {
       <Roof y={3.8} material={m.thatch} width={10.6} depth={9.6} height={3.4} ridge={0.55} ridgeDepth={0.04} sag={1.2} lift={0.12} fascia={0.45} />
       {/* hearth and chimney */}
       <Box size={[2.6, 1.1, 1.8]} position={[-2.2, 0.8, 2.2]} material={m.stone} />
-      <Box size={[1.8, 0.2, 1.2]} position={[-2.2, 1.42, 2.2]} material={m.forgeFire} cast={false} />
       <Box size={[1.1, 7.5, 1.1]} position={[-2.2, 4.4, 2.7]} material={m.stone} />
-      <pointLight ref={fireLight} position={[-2.2, 2.2, 1.6]} color="#ff7a2a" distance={14} decay={2} />
-      <Smoke position={[-2.2, 8.4, 2.7]} />
       {/* anvil on a stump, quench trough, firewood */}
       <group position={[1.4, 0, -1.6]}>
         <mesh position={[0, 0.4, 0]} material={m.woodMid} castShadow>
@@ -411,35 +464,56 @@ export function Forge({ position, rotation = 0, onSelect, isDayMode }) {
           <coneGeometry args={[0.16, 0.45, 8]} />
         </mesh>
       </group>
-      <group position={[2.4, 0, 2.2]}>
-        <Box size={[1.8, 0.7, 0.9]} position={[0, 0.35, 0]} material={m.woodDark} />
-        <mesh position={[0, 0.68, 0]} rotation={[-Math.PI / 2, 0, 0]} material={m.water}>
-          <planeGeometry args={[1.6, 0.7]} />
-        </mesh>
-      </group>
+      <Box size={[1.8, 0.7, 0.9]} position={[2.4, 0.35, 2.2]} material={m.woodDark} />
       <group position={[-5.4, 0, -1]} rotation={[0, Math.PI / 2, 0]}>
         <Instanced geometry={logGeo} material={m.bark} items={logs} />
       </group>
-      <group position={[0, 3.3, -3.75]}>
-        <Box size={[3.4, 0.8, 0.1]} position={[0, 0, 0]} material={m.woodLight} cast={false} />
-        <Text position={[0, 0, -0.07]} rotation={[0, Math.PI, 0]} fontSize={0.36} color="#2a1a0e" anchorX="center" anchorY="middle">
-          Skill Forge
-        </Text>
-      </group>
+      <Box size={[3.4, 0.8, 0.1]} position={[0, 3.3, -3.75]} material={m.woodLight} cast={false} />
+    </>
+  )
+}
+
+export function Forge({ position, rotation = 0, onSelect, isDayMode }) {
+  const m = getMaterials()
+  const fireLight = useRef()
+  useFrame((state) => {
+    if (fireLight.current) {
+      const t = state.clock.elapsedTime
+      fireLight.current.intensity = (isDayMode ? 6 : 26) * (0.85 + Math.sin(t * 13) * 0.08 + Math.sin(t * 7.3) * 0.07)
+    }
+  })
+
+  return (
+    <Building position={position} rotation={rotation} locationId="skills" onSelect={onSelect}>
+      {/* the smithy: the Blender model, or the code-built version */}
+      <ModelBoundary fallback={<ForgeShell />}>
+        <StaticModel url={FORGE_URL} />
+      </ModelBoundary>
+      {/* glowing coals, firelight and smoke, and the water in the trough */}
+      <Box size={[1.8, 0.2, 1.2]} position={[-2.2, 1.42, 2.2]} material={m.forgeFire} cast={false} />
+      <pointLight ref={fireLight} position={[-2.2, 2.2, 1.6]} color="#ff7a2a" distance={14} decay={2} />
+      <Smoke position={[-2.2, 8.4, 2.7]} />
+      <mesh position={[2.4, 0.68, 2.2]} rotation={[-Math.PI / 2, 0, 0]} material={m.water}>
+        <planeGeometry args={[1.6, 0.7]} />
+      </mesh>
+      <Text position={[0, 3.3, -3.82]} rotation={[0, Math.PI, 0]} fontSize={0.36} color="#2a1a0e" anchorX="center" anchorY="middle">
+        Skill Forge
+      </Text>
       <Collider position={[0, 2, 0.4]} size={[8.8, 4, 7]} />
       <Collider position={[-5.4, 1, -1]} size={[1.6, 2, 2]} />
-      <NameLabel position={[0, 10.5, 0]} name="Skill Forge" />
     </Building>
   )
 }
 
 // ---------- Projects Market: food-stall yatai under strings of lanterns ----------
 
-function Yatai({ position, rotation, color, goods }) {
+// A stall built in code: shown if the Blender model can't load.
+function YataiShell({ color, goods }) {
   const m = getMaterials()
   const awning = clothMaterial(color)
+  const flap = bannerMaterial(color)
   return (
-    <group position={position} rotation={[0, rotation, 0]}>
+    <group>
       <Box size={[3.2, 1.0, 1.3]} position={[0, 0.5, 0]} material={m.woodLight} />
       <Box size={[3.3, 0.08, 1.4]} position={[0, 1.04, 0]} material={m.woodMid} cast={false} />
       {[
@@ -454,8 +528,8 @@ function Yatai({ position, rotation, color, goods }) {
         <boxGeometry args={[3.6, 0.06, 1.9]} />
       </mesh>
       {[-1.15, 0, 1.15].map((x) => (
-        <mesh key={x} position={[x, 2.25, -1.05]} material={awning}>
-          <planeGeometry args={[1.05, 0.7]} />
+        <mesh key={x} position={[x, 2.25, -1.05]} material={flap}>
+          <planeGeometry args={[1.05, 0.7, 2, 5]} />
         </mesh>
       ))}
       {goods.map(([x, c], i) => (
@@ -464,6 +538,16 @@ function Yatai({ position, rotation, color, goods }) {
           <meshStandardMaterial color={c} roughness={0.6} />
         </mesh>
       ))}
+    </group>
+  )
+}
+
+function Yatai({ position, rotation, color, goods, kind }) {
+  return (
+    <group position={position} rotation={[0, rotation, 0]}>
+      <ModelBoundary fallback={<YataiShell color={color} goods={goods} />}>
+        <StallModel color={color} goods={kind} />
+      </ModelBoundary>
       <Chochin position={[1.25, 1.9, -0.95]} scale={0.6} hang={0.15} />
       <Collider position={[0, 1, 0]} size={[3.4, 2, 1.5]} />
     </group>
@@ -484,10 +568,12 @@ export function MarketSquare({ position, onSelect }) {
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.02, 0]} material={m.plaza} receiveShadow>
         <circleGeometry args={[12.5, 48]} />
       </mesh>
-      <Yatai position={[-7.5, 0, -6.5]} rotation={Math.PI * 0.25 + Math.PI} color="#2f5a8a" goods={[[-0.8, "#e85d3a"], [0, "#f2c14e"], [0.8, "#e85d3a"]]} />
-      <Yatai position={[7.5, 0, -6.5]} rotation={-Math.PI * 0.25 + Math.PI} color="#8a2f3a" goods={[[-0.8, "#7fb069"], [0.1, "#f7f3e3"], [0.9, "#7fb069"]]} />
-      <Yatai position={[-7.5, 0, 6.5]} rotation={-Math.PI * 0.25} color="#3d6b4a" goods={[[-0.9, "#f4a259"], [0, "#f4a259"], [0.9, "#bc4b51"]]} />
-      <Yatai position={[7.5, 0, 6.5]} rotation={Math.PI * 0.25} color="#6b4a8a" goods={[[-0.8, "#f7f3e3"], [0, "#e5989b"], [0.8, "#f7f3e3"]]} />
+      {/* the stalls and lanterns: hidden from afar, where the hall stands in front of them anyway */}
+      <Near at={[position[0], position[2]]} within={90}>
+      <Yatai position={[-7.5, 0, -6.5]} rotation={Math.PI * 0.25 + Math.PI} color="#2f5a8a" kind="produce" goods={[[-0.8, "#e85d3a"], [0, "#f2c14e"], [0.8, "#e85d3a"]]} />
+      <Yatai position={[7.5, 0, -6.5]} rotation={-Math.PI * 0.25 + Math.PI} color="#8a2f3a" kind="pottery" goods={[[-0.8, "#7fb069"], [0.1, "#f7f3e3"], [0.9, "#7fb069"]]} />
+      <Yatai position={[-7.5, 0, 6.5]} rotation={-Math.PI * 0.25} color="#3d6b4a" kind="fish" goods={[[-0.9, "#f4a259"], [0, "#f4a259"], [0.9, "#bc4b51"]]} />
+      <Yatai position={[7.5, 0, 6.5]} rotation={Math.PI * 0.25} color="#6b4a8a" kind="crafts" goods={[[-0.8, "#f7f3e3"], [0, "#e5989b"], [0.8, "#f7f3e3"]]} />
       {poles.map(([x, z]) => (
         <group key={`${x}${z}`} position={[x, 0, z]}>
           <mesh position={[0, 3, 0]} material={m.woodDark} castShadow>
@@ -500,6 +586,7 @@ export function MarketSquare({ position, onSelect }) {
         const [nx, nz] = poles[(i + 1) % poles.length]
         return <LanternString key={i} from={[x, 5.8, z]} to={[nx, 5.8, nz]} sag={1.1} count={6} materials={lanternMats} />
       })}
+      </Near>
       <NoticeBoard
         position={[0, 0, 5]}
         rotation={Math.PI}
@@ -507,14 +594,14 @@ export function MarketSquare({ position, onSelect }) {
         lines={["Dewby (contributor)", "CLAW Code · Rexy · HivePay", "HVAC Calling Solutions · SCARR"]}
       />
       <Collider position={[0, 1, 5]} size={[3.6, 2, 0.6]} />
-      <NameLabel position={[0, 9, 0]} name="Projects Market" />
     </Building>
   )
 }
 
 // ---------- Certification Shrine: a small Shinto shrine with its own torii ----------
 
-export function Shrine({ position, rotation = 0, onSelect }) {
+// The shrine built in code: shown if the Blender model can't load.
+function ShrineShell() {
   const m = getMaterials()
   const rope = useMemo(() => {
     const curve = sagCurve(new THREE.Vector3(-2.7, 4.35, -2.75), new THREE.Vector3(2.7, 4.35, -2.75), 0.45)
@@ -530,9 +617,7 @@ export function Shrine({ position, rotation = 0, onSelect }) {
   const ridgeHalf = (9.2 * 0.82) / 2
 
   return (
-    <Building position={position} rotation={rotation} locationId="certifications" onSelect={onSelect}>
-      <ToriiGate position={[0, 0, -12]} scale={0.5} plaque={false} />
-      <StoneLanterns items={[[-2.6, -7.5], [2.6, -7.5]]} />
+    <>
       <Box size={[9.4, 0.6, 8.4]} position={[0, 0.3, 0]} material={m.stoneBase} />
       <Instanced geometry={postGeo} material={m.woodDark} items={posts} />
       <Box size={[8.2, 0.25, 7.4]} position={[0, 1.5, 0]} material={m.woodLight} />
@@ -570,7 +655,7 @@ export function Shrine({ position, rotation = 0, onSelect }) {
       <mesh geometry={rope.geo} material={m.rope} castShadow />
       {shide.map((p, i) => (
         <mesh key={i} position={[p.x, p.y - 0.45, p.z - 0.05]} material={m.paper}>
-          <planeGeometry args={[0.22, 0.65]} />
+          <planeGeometry args={[0.22, 0.65, 1, 4]} />
         </mesh>
       ))}
       <mesh position={[0, 3.85, -2.8]} material={m.gold}>
@@ -580,8 +665,19 @@ export function Shrine({ position, rotation = 0, onSelect }) {
         <cylinderGeometry args={[0.045, 0.045, 1.4, 6]} />
       </mesh>
       <Box size={[1.6, 0.7, 0.7]} position={[0, 2.0, -2.9]} material={m.woodDark} />
+    </>
+  )
+}
+
+export function Shrine({ position, rotation = 0, onSelect }) {
+  return (
+    <Building position={position} rotation={rotation} locationId="certifications" onSelect={onSelect}>
+      <ToriiGate position={[0, 0, -12]} scale={0.5} plaque={false} />
+      <StoneLanterns items={[[-2.6, -7.5], [2.6, -7.5]]} />
+      <ModelBoundary fallback={<ShrineShell />}>
+        <StaticModel url={SHRINE_URL} />
+      </ModelBoundary>
       <Collider position={[0, 2, 0]} size={[9.6, 4, 8.6]} />
-      <NameLabel position={[0, 11, 0]} name="Certifications" />
     </Building>
   )
 }

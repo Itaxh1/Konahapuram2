@@ -1,25 +1,34 @@
 "use client"
 
-import { useMemo, useRef } from "react"
+import { memo, useEffect, useMemo, useRef } from "react"
 import { useFrame, useThree } from "@react-three/fiber"
-import { Environment, Sky, Sparkles, Stars } from "@react-three/drei"
+import { Environment, Sparkles, Stars } from "@react-three/drei"
 import * as THREE from "three"
 import { mergeVertices } from "three/examples/jsm/utils/BufferGeometryUtils.js"
-import { getMaterials } from "./materials"
-import { cloudTexture, rakedGravelTexture, seeded } from "./textures"
+import { MOON_DIRECTION, SKY, SUN_DIRECTION, getMaterials, setGroundMask, shared } from "./materials"
+import { TEX_TIER, cloudTexture, dirtTexture, glowTexture, noiseTexture, rakedGravelTexture, seeded } from "./textures"
 import { Collider, Instanced, Rock } from "./props"
+import { layoutMask } from "./grass"
+import { rockGeometry } from "./geometry"
+import { BRIDGE_URL, StaticModel } from "./assets"
+import { ModelBoundary } from "./rig"
 
-// a low, late-afternoon sun from the west: long shadows that model the buildings
-export const SUN_DIRECTION = new THREE.Vector3(-0.78, 0.5, -0.32).normalize()
-const MOON_DIRECTION = new THREE.Vector3(0.45, 0.7, -0.55).normalize()
-const SKY = { turbidity: 6.5, rayleigh: 1.6, mieCoefficient: 0.005, mieDirectionalG: 0.86 }
+export { SUN_DIRECTION }
+
+/** Advances the clock that drives wind, water and cloth in every shader. */
+export function WindClock() {
+  useFrame((state) => {
+    shared.uTime.value = state.clock.elapsedTime
+  })
+  return null
+}
 
 /**
  * A directional light whose shadow map covers only the area in front of the camera, so the same
  * map size gives much sharper shadows. The covered area moves in whole shadow-map texels,
  * which stops shadow edges from shimmering as the player walks.
  */
-function FollowLight({ direction, intensity, color, mapSize, extent = 46, follow = true }) {
+function FollowLight({ direction, intensity, color, mapSize, extent = 46 }) {
   const light = useRef()
   const target = useMemo(() => new THREE.Object3D(), [])
   const camera = useThree((s) => s.camera)
@@ -36,16 +45,12 @@ function FollowLight({ direction, intensity, color, mapSize, extent = 46, follow
   useFrame(() => {
     const l = light.current
     if (!l) return
-    if (follow) {
-      camera.getWorldDirection(ahead)
-      ahead.y = 0
-      if (ahead.lengthSq() < 1e-6) ahead.set(0, 0, 1)
-      ahead.normalize()
-      focus.copy(camera.position).addScaledVector(ahead, extent * 0.5)
-      focus.y = 0
-    } else {
-      focus.set(0, 0, 0)
-    }
+    camera.getWorldDirection(ahead)
+    ahead.y = 0
+    if (ahead.lengthSq() < 1e-6) ahead.set(0, 0, 1)
+    ahead.normalize()
+    focus.copy(camera.position).addScaledVector(ahead, extent * 0.5)
+    focus.y = 0
     const x = Math.round(focus.dot(basis.right) / texel) * texel
     const y = Math.round(focus.dot(basis.up) / texel) * texel
     const z = focus.dot(basis.forward)
@@ -71,15 +76,119 @@ function FollowLight({ direction, intensity, color, mapSize, extent = 46, follow
         shadow-camera-bottom={-extent}
         shadow-camera-near={1}
         shadow-camera-far={340}
-        shadow-bias={-0.00025}
-        shadow-normalBias={0.035}
+        shadow-bias={-0.0002}
+        shadow-normalBias={0.03}
       />
     </>
   )
 }
 
-/** Big soft clouds far off around the horizon, drifting slowly. */
-function SkyClouds({ count = 16 }) {
+// ---------- sky ----------
+
+const SKY_VERTEX = /* glsl */ `
+varying vec3 vDir;
+void main() {
+  vDir = position;
+  gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+}`
+
+// Day: a deep zenith fading to a pale, warm horizon, with a glow and disc for the sun.
+const DAY_SKY = /* glsl */ `
+uniform vec3 uZenith;
+uniform vec3 uHorizon;
+uniform vec3 uSunDir;
+uniform vec3 uSunColor;
+varying vec3 vDir;
+void main() {
+  vec3 d = normalize(vDir);
+  float h = d.y;
+  float t = pow(clamp(h, 0.0, 1.0), 0.42);
+  vec3 col = mix(uHorizon, uZenith, t);
+  col = mix(col, uHorizon * 0.9, smoothstep(0.0, -0.25, h));
+  float s = max(dot(d, uSunDir), 0.0);
+  // Mie forward scattering (Henyey-Greenstein): a soft, wide glow that tightens near the sun
+  float mu = clamp(dot(d, uSunDir), -1.0, 1.0);
+  const float g = 0.78;
+  float q = (1.0 - g) * (1.0 - g) / (1.0 + g * g - 2.0 * g * mu);
+  float mie = q * sqrt(q);
+  float wide = mie * (0.55 + 0.3 * (1.0 - t));
+  // the disc, with an anti-aliased edge
+  float angle = length(d - uSunDir);
+  float aa = clamp(fwidth(angle), 0.0002, 0.004);
+  float disc = (1.0 - smoothstep(0.011 - aa, 0.011 + aa, angle)) * 14.0;
+  col += uSunColor * (wide + disc);
+  // the band above the horizon warms toward the sun
+  col *= mix(vec3(1.0), vec3(1.07, 1.0, 0.88), (1.0 - smoothstep(0.0, 0.3, h)) * s * s * 0.7);
+  gl_FragColor = vec4(col, 1.0);
+  #include <tonemapping_fragment>
+  #include <colorspace_fragment>
+}`
+
+// Night: near-black zenith, a faint milky way with dust lanes, and a halo around the moon.
+const NIGHT_SKY = /* glsl */ `
+uniform vec3 uZenith;
+uniform vec3 uHorizon;
+uniform vec3 uMoonDir;
+uniform sampler2D uNoise;
+varying vec3 vDir;
+void main() {
+  vec3 d = normalize(vDir);
+  float h = d.y;
+  vec3 col = mix(uHorizon, uZenith, pow(clamp(h, 0.0, 1.0), 0.5));
+  vec3 axis = normalize(vec3(0.32, 0.46, 0.83));
+  float b = dot(d, axis);
+  float band = exp(-b * b * 16.0) * smoothstep(-0.05, 0.3, h);
+  float dust = texture2D(uNoise, d.xz * 1.6 + 0.3).r * 0.6 + texture2D(uNoise, d.xy * 3.4 + 0.7).g * 0.4;
+  float clouds = smoothstep(0.32, 0.85, dust);
+  float lane = exp(-b * b * 160.0) * smoothstep(0.45, 0.75, texture2D(uNoise, d.zy * 2.2).b);
+  col += vec3(0.045, 0.05, 0.075) * band * (0.35 + 0.9 * clouds) * (1.0 - lane * 0.85);
+  float m = max(dot(d, uMoonDir), 0.0);
+  col += vec3(0.2, 0.25, 0.4) * (pow(m, 60.0) * 0.6 + pow(m, 8.0) * 0.07);
+  gl_FragColor = vec4(col, 1.0);
+  #include <tonemapping_fragment>
+  #include <colorspace_fragment>
+}`
+
+/** A sky dome drawn behind everything, following the camera so it never gets closer. */
+function SkyDome({ night = false, follow = true }) {
+  const ref = useRef()
+  const material = useMemo(
+    () =>
+      new THREE.ShaderMaterial({
+        vertexShader: SKY_VERTEX,
+        fragmentShader: night ? NIGHT_SKY : DAY_SKY,
+        uniforms: night
+          ? {
+              uZenith: { value: new THREE.Color(SKY.night.zenith) },
+              uHorizon: { value: new THREE.Color(SKY.night.horizon) },
+              uMoonDir: { value: MOON_DIRECTION },
+              uNoise: { value: noiseTexture() },
+            }
+          : {
+              uZenith: { value: new THREE.Color(SKY.day.zenith) },
+              uHorizon: { value: new THREE.Color(SKY.day.horizon) },
+              uSunDir: { value: SUN_DIRECTION },
+              uSunColor: { value: new THREE.Color(SKY.day.sun) },
+            },
+        side: THREE.BackSide,
+        depthWrite: false,
+        fog: false,
+      }),
+    [night],
+  )
+  useEffect(() => () => material.dispose(), [material])
+  useFrame(({ camera }) => {
+    if (follow && ref.current) ref.current.position.copy(camera.position)
+  })
+  return (
+    <mesh ref={ref} material={material} renderOrder={-10} frustumCulled={false}>
+      <sphereGeometry args={[900, 48, 24]} />
+    </mesh>
+  )
+}
+
+/** Big soft clouds far off around the horizon, drifting slowly. Dim and moonlit at night. */
+function SkyClouds({ count = 16, night = false }) {
   const group = useRef()
   const clouds = useMemo(() => {
     const r = seeded(61)
@@ -93,17 +202,26 @@ function SkyClouds({ count = 16 }) {
   const materials = useMemo(
     () =>
       [1, 2, 3, 4].map(
-        (seed) => new THREE.SpriteMaterial({ map: cloudTexture(seed), fog: false, depthWrite: false, transparent: true, opacity: 0.92 }),
+        (seed) =>
+          new THREE.SpriteMaterial({
+            map: cloudTexture(seed),
+            fog: false,
+            depthWrite: false,
+            transparent: true,
+            opacity: night ? 0.5 : 0.95,
+            color: night ? "#1c2744" : "#e8e5de",
+          }),
       ),
-    [],
+    [night],
   )
+  useEffect(() => () => materials.forEach((mat) => mat.dispose()), [materials])
   useFrame((_, delta) => {
     if (group.current) group.current.rotation.y += Math.min(delta, 0.05) * 0.0035
   })
   return (
     <group ref={group}>
       {clouds.map((c, i) => (
-        <sprite key={i} position={c.position} scale={c.scale} material={materials[c.tex]} />
+        <sprite key={i} position={c.position} scale={c.scale} material={materials[c.tex]} renderOrder={-5} />
       ))}
     </group>
   )
@@ -111,33 +229,27 @@ function SkyClouds({ count = 16 }) {
 
 // ---------- sky, fog and light ----------
 
-export function Atmosphere({ isDayMode, shadowSize = 2048, environment = true }) {
-  const sunPosition = useMemo(() => SUN_DIRECTION.clone().multiplyScalar(1000).toArray(), [])
-  const moonColor = useMemo(() => new THREE.Color(2.4, 2.3, 2.05), [])
-  // a small shadow map (the preview) covers the whole village instead of following the camera
-  const follow = shadowSize > 1024
+// memo: a re-render hands the Environment new children, which makes it capture the sky again
+export const Atmosphere = memo(function Atmosphere({ isDayMode, shadowSize = 2048 }) {
+  const moonColor = useMemo(() => new THREE.Color(2.6, 2.5, 2.25), [])
 
   if (isDayMode) {
     return (
       <>
-        <color attach="background" args={["#c9d5de"]} />
-        {/* exponential haze: crisp nearby, distant hills fade into the sky */}
-        <fogExp2 attach="fog" args={["#c9d5de", 0.002]} />
-        <Sky sunPosition={sunPosition} {...SKY} />
-        {environment && (
-          <Environment key="day-env" resolution={64} frames={1} environmentIntensity={0.55}>
-            <Sky sunPosition={sunPosition} {...SKY} />
-          </Environment>
-        )}
-        <SkyClouds />
-        <hemisphereLight args={["#cfe1ff", "#5e5236", 0.5]} />
+        <color attach="background" args={[SKY.day.horizon]} />
+        {/* exponential haze, matched to the horizon so far trees melt into the sky */}
+        <fogExp2 attach="fog" args={[SKY.day.horizon, 0.0046]} />
+        <SkyDome />
+        <Environment key="day-env" resolution={64} frames={1} environmentIntensity={0.6}>
+          <SkyDome follow={false} />
+        </Environment>
+        <SkyClouds count={26} />
+        <hemisphereLight args={["#c4ccd2", "#4d4432", 0.72]} />
         <FollowLight
           direction={SUN_DIRECTION}
-          intensity={3.1}
-          color="#ffdcae"
+          intensity={2.5}
+          color="#ffcf9a"
           mapSize={shadowSize}
-          extent={follow ? 46 : 95}
-          follow={follow}
         />
       </>
     )
@@ -145,26 +257,26 @@ export function Atmosphere({ isDayMode, shadowSize = 2048, environment = true })
 
   return (
     <>
-      <color attach="background" args={["#070b18"]} />
-      <fogExp2 attach="fog" args={["#0b1226", 0.0052]} />
-      <Stars radius={300} depth={60} count={2600} factor={5} saturation={0} fade speed={0.4} />
+      <color attach="background" args={[SKY.night.horizon]} />
+      <fogExp2 attach="fog" args={[SKY.night.horizon, 0.0048]} />
+      <SkyDome night />
+      <SkyClouds night />
+      <Stars radius={300} depth={60} count={3200} factor={5} saturation={0.15} fade speed={0.4} />
       {/* brighter than white, so bloom gives it a glow */}
       <mesh position={MOON_DIRECTION.clone().multiplyScalar(420).toArray()}>
-        <sphereGeometry args={[9, 24, 16]} />
+        <sphereGeometry args={[9, 32, 16]} />
         <meshBasicMaterial color={moonColor} fog={false} toneMapped={false} />
       </mesh>
-      <hemisphereLight args={["#34477e", "#0a0d16", 0.62]} />
+      <hemisphereLight args={["#3d5394", "#0b0e18", 0.78]} />
       <FollowLight
         direction={MOON_DIRECTION}
-        intensity={0.8}
-        color="#9db3ff"
+        intensity={1.05}
+        color="#a9bcff"
         mapSize={shadowSize / 2}
-        extent={follow ? 46 : 95}
-        follow={follow}
       />
     </>
   )
-}
+})
 
 /** Warm light pools for the night: one point light per lantern cluster, not per lantern. */
 export function LanternLights({ points }) {
@@ -177,10 +289,46 @@ export function LanternLights({ points }) {
   )
 }
 
+/**
+ * Soft halos around lantern flames at night, all in one draw call. They give the glow even when
+ * bloom is off (low quality and phones). points: [x, y, z]
+ */
+export function LanternGlows({ points, size = 2.4, color = "#ffb565" }) {
+  const geometry = useMemo(() => {
+    const g = new THREE.BufferGeometry()
+    g.setAttribute("position", new THREE.Float32BufferAttribute(points.flat(), 3))
+    return g
+  }, [points])
+  const material = useMemo(
+    () =>
+      new THREE.PointsMaterial({
+        map: glowTexture(),
+        color,
+        size,
+        sizeAttenuation: true,
+        transparent: true,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending,
+        opacity: 0.85,
+      }),
+    [size, color],
+  )
+  useEffect(
+    () => () => {
+      geometry.dispose()
+      material.dispose()
+    },
+    [geometry, material],
+  )
+  return <points geometry={geometry} material={material} frustumCulled={false} />
+}
+
 // ---------- ground and paths ----------
 
-export function Ground() {
+/** The ground: grass, worn verges and earth paths, all painted from the path layout in one shader. */
+export function Ground({ paths }) {
   const m = getMaterials()
+  useMemo(() => setGroundMask(layoutMask(paths)), [paths])
   return (
     <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.1, 0]} material={m.grass} receiveShadow>
       <planeGeometry args={[900, 900]} />
@@ -188,42 +336,81 @@ export function Ground() {
   )
 }
 
-// A strip of path between two points, with UVs scaled to its length so the texture doesn't stretch.
-function pathGeometry(a, b, width) {
-  const len = Math.hypot(b[0] - a[0], b[1] - a[1])
-  const g = new THREE.PlaneGeometry(width, len, 1, 1)
-  const uv = g.attributes.uv
-  for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * (width / 4.5), uv.getY(i) * (len / 6))
-  return { g, len }
+// distance from point p to the segment a-b, all [x, z]
+function segmentDistance(p, a, b) {
+  const abx = b[0] - a[0]
+  const abz = b[1] - a[1]
+  const t = Math.max(0, Math.min(1, ((p[0] - a[0]) * abx + (p[1] - a[1]) * abz) / (abx * abx + abz * abz)))
+  return Math.hypot(p[0] - a[0] - abx * t, p[1] - a[1] - abz * t)
 }
 
+/**
+ * Low stones edging the paths, with gaps, and gravel scattered on the walkway. Edging stops at
+ * junctions and around the plaza so the way stays open.
+ */
+function PathStones({ segments, plazaRadius }) {
+  const m = getMaterials()
+  const { edge, pebbles } = useMemo(() => {
+    const r = seeded(808)
+    const edge = []
+    const pebbles = []
+    const lite = TEX_TIER === 0
+    const blocked = (p, self, margin) =>
+      Math.hypot(p[0], p[1]) < plazaRadius + 4.6 ||
+      segments.some(([a, b, w = 4.5], j) => j !== self && segmentDistance(p, a, b) < w / 2 + margin)
+    segments.forEach(([a, b, w = 4.5], i) => {
+      const len = Math.hypot(b[0] - a[0], b[1] - a[1])
+      const dx = (b[0] - a[0]) / len
+      const dz = (b[1] - a[1]) / len
+      for (let s = 0.4; s < len - 0.4; s += 0.55 + r() * 0.45) {
+        for (const side of [-1, 1]) {
+          if (r() < (lite ? 0.6 : 0.3)) continue
+          const off = side * (w / 2 + 0.12 + r() * 0.28)
+          const p = [a[0] + dx * s - dz * off, a[1] + dz * s + dx * off]
+          if (blocked(p, i, 0.5)) continue
+          const size = 0.11 + r() * 0.15
+          edge.push({
+            position: [p[0], -0.06, p[1]],
+            scale: [size * (1 + r() * 0.5), size * (0.55 + r() * 0.35), size * (0.8 + r() * 0.4)],
+            rotation: [(r() - 0.5) * 0.4, r() * Math.PI, (r() - 0.5) * 0.4],
+          })
+        }
+      }
+      const count = Math.round(len * (lite ? 0.6 : 1.6))
+      for (let k = 0; k < count; k++) {
+        const s = r() * len
+        const off = (r() - 0.5) * w * 0.9
+        const p = [a[0] + dx * s - dz * off, a[1] + dz * s + dx * off]
+        if (Math.hypot(p[0], p[1]) < plazaRadius) continue
+        const size = 0.035 + r() * 0.07
+        pebbles.push({ position: [p[0], -0.095, p[1]], scale: [size, size * 0.6, size * 0.8], rotation: [0, r() * Math.PI, 0] })
+      }
+    })
+    return { edge, pebbles }
+  }, [segments, plazaRadius])
+  const stoneGeo = useMemo(() => rockGeometry(71, 0), [])
+  const pebbleGeo = useMemo(() => rockGeometry(72, 0), [])
+  return (
+    <>
+      <Instanced geometry={stoneGeo} material={m.pebble} items={edge} castShadow={TEX_TIER > 1} receiveShadow />
+      <Instanced geometry={pebbleGeo} material={m.pebble} items={pebbles} castShadow={false} />
+    </>
+  )
+}
+
+/** The paved temple plaza, plus stones along the paths. The earth paths themselves are painted by the ground. */
 export function Paths({ segments, plazaRadius = 16 }) {
   const m = getMaterials()
-  const strips = useMemo(
-    () =>
-      segments.map(([a, b, w = 4.5]) => {
-        const { g } = pathGeometry(a, b, w)
-        const angle = Math.atan2(b[0] - a[0], b[1] - a[1])
-        return { g, mid: [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], angle }
-      }),
-    [segments],
-  )
-  const ring = useMemo(() => {
-    const g = new THREE.RingGeometry(plazaRadius, plazaRadius + 4, 72, 1)
-    const uv = g.attributes.uv
-    const pos = g.attributes.position
-    for (let i = 0; i < uv.count; i++) uv.setXY(i, pos.getX(i) / 6, pos.getY(i) / 6)
-    return g
-  }, [plazaRadius])
   return (
     <group>
-      {strips.map(({ g, mid, angle }, i) => (
-        <mesh key={i} geometry={g} material={m.dirt} position={[mid[0], -0.06 + i * 0.0005, mid[1]]} rotation={[-Math.PI / 2, 0, angle]} receiveShadow />
-      ))}
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.04, 0]} material={m.plaza} receiveShadow>
-        <circleGeometry args={[plazaRadius, 64]} />
+        <circleGeometry args={[plazaRadius, 96]} />
       </mesh>
-      <mesh geometry={ring} rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.05, 0]} material={m.dirt} receiveShadow />
+      {/* a kerb of dressed stone around the paving */}
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.03, 0]} material={m.stoneDark} receiveShadow>
+        <ringGeometry args={[plazaRadius, plazaRadius + 0.45, 96, 1]} />
+      </mesh>
+      <PathStones segments={segments} plazaRadius={plazaRadius} />
     </group>
   )
 }
@@ -240,8 +427,41 @@ export function SteppingStones({ from, to, count = 6, seed = 1 }) {
       return { position: [x, -0.02, z], scale: [0.75 + r() * 0.3, 0.12, 0.6 + r() * 0.3], rotation: [0, r() * 3, 0] }
     })
   }, [from, to, count, seed])
-  const geo = useMemo(() => new THREE.CylinderGeometry(1, 1, 1, 9), [])
+  const geo = useMemo(() => new THREE.CylinderGeometry(1, 1, 1, 12), [])
   return <Instanced geometry={geo} material={m.stone} items={items} castShadow={false} receiveShadow />
+}
+
+/** Petals that have already fallen, scattered on the ground under each cherry tree. trees: [x, z, scale] */
+export function FallenPetals({ trees, plazaRadius = 16 }) {
+  const m = getMaterials()
+  const items = useMemo(() => {
+    const r = seeded(515)
+    const colors = ["#fbd3dd", "#f6b9c9", "#fde6ec", "#f3a9bd", "#ffffff"]
+    const per = TEX_TIER === 0 ? 40 : 110
+    const list = []
+    for (const [x, z, s = 1] of trees) {
+      for (let i = 0; i < per; i++) {
+        const a = r() * Math.PI * 2
+        const d = Math.sqrt(r()) * 3.8 * s + (r() > 0.85 ? r() * 3 : 0)
+        const px = x + Math.cos(a) * d + 0.6
+        const pz = z + Math.sin(a) * d + 0.35
+        const onPlaza = Math.hypot(px, pz) < plazaRadius
+        list.push({
+          position: [px, onPlaza ? -0.034 : -0.086, pz],
+          rotation: [-Math.PI / 2 + (r() - 0.5) * 0.5, (r() - 0.5) * 0.5, r() * Math.PI * 2],
+          scale: 0.8 + r() * 0.6,
+          color: colors[Math.floor(r() * colors.length)],
+        })
+      }
+    }
+    return list
+  }, [trees, plazaRadius])
+  const geo = useMemo(() => {
+    const g = new THREE.CircleGeometry(0.075, 6)
+    g.scale(1, 0.65, 1)
+    return g
+  }, [])
+  return <Instanced geometry={geo} material={m.petal} items={items} castShadow={false} receiveShadow />
 }
 
 // ---------- koi pond with an arched bridge ----------
@@ -271,7 +491,8 @@ function Koi({ radius, speed, phase, y, material, size = 1 }) {
   )
 }
 
-function ArchedBridge({ length = 17, width = 2.4, rise = 1.8 }) {
+// The bridge built in code: shown if the Blender model can't load.
+function ArchedBridgeShell({ length = 17, width = 2.4, rise = 1.8 }) {
   const m = getMaterials()
   const deck = useMemo(() => {
     const g = new THREE.BoxGeometry(length, 0.25, width, 32, 1, 1)
@@ -302,10 +523,25 @@ function ArchedBridge({ length = 17, width = 2.4, rise = 1.8 }) {
     }
     return items
   }, [length, width, rise])
+  // deck planks across the arch, so the walking surface has joints
+  const planks = useMemo(() => {
+    const items = []
+    const n = 34
+    for (let i = 0; i < n; i++) {
+      const x = -length / 2 + ((i + 0.5) * length) / n
+      const t = (2 * x) / length
+      const y = rise * (1 - t * t) + 0.135
+      const slope = Math.atan(-(8 * rise * x) / (length * length))
+      items.push({ position: [x, y, 0], rotation: [0, 0, slope] })
+    }
+    return items
+  }, [length, rise])
   const postGeo = useMemo(() => new THREE.BoxGeometry(0.14, 1.1, 0.14), [])
+  const plankGeo = useMemo(() => new THREE.BoxGeometry(length / 34 - 0.04, 0.04, width - 0.3), [length, width])
   return (
     <group>
       <mesh geometry={deck} material={m.vermilion} castShadow receiveShadow />
+      <Instanced geometry={plankGeo} material={m.woodMid} items={planks} castShadow={false} receiveShadow />
       {[-width / 2 + 0.1, width / 2 - 0.1].map((z) => (
         <mesh key={z} geometry={rail} position={[0, 0, z]} material={m.vermilion} castShadow />
       ))}
@@ -313,7 +549,7 @@ function ArchedBridge({ length = 17, width = 2.4, rise = 1.8 }) {
       {[-length / 2 + 0.3, length / 2 - 0.3].map((x) =>
         [-width / 2 + 0.1, width / 2 - 0.1].map((z) => (
           <mesh key={`${x}${z}`} position={[x, 1.25, z]} material={m.gold}>
-            <sphereGeometry args={[0.14, 10, 8]} />
+            <sphereGeometry args={[0.14, 12, 8]} />
           </mesh>
         )),
       )}
@@ -321,7 +557,16 @@ function ArchedBridge({ length = 17, width = 2.4, rise = 1.8 }) {
   )
 }
 
-// Drift the shared water normal map, so every pond and basin ripples.
+/** The koi pond's arched bridge; the model spans 17.5 m and is stretched to `length`. */
+function ArchedBridge({ length = 17.5 }) {
+  return (
+    <ModelBoundary fallback={<ArchedBridgeShell length={length} />}>
+      <StaticModel url={BRIDGE_URL} scale={[length / 17.5, 1, 1]} />
+    </ModelBoundary>
+  )
+}
+
+// Drift the shared water normal map, so basins like the forge trough ripple too.
 function Ripples() {
   const m = getMaterials()
   useFrame((state) => {
@@ -336,30 +581,66 @@ export function KoiPond({ position, radius = 8, isDayMode }) {
   const m = getMaterials()
   const rocks = useMemo(() => {
     const r = seeded(77)
-    const n = 18
+    const n = 26
     return Array.from({ length: n }, (_, i) => {
       const a = (i / n) * Math.PI * 2 + r() * 0.2
-      const rr = radius + 0.2 + r() * 0.5
-      return { pos: [Math.cos(a) * rr, 0.05, Math.sin(a) * rr], scale: [0.6 + r() * 0.8, 0.4 + r() * 0.5, 0.6 + r() * 0.7], seed: i + 3, rot: r() * 6, mossy: r() > 0.6 }
+      const rr = radius + 0.15 + r() * 0.5
+      return { pos: [Math.cos(a) * rr, 0.05, Math.sin(a) * rr], scale: [0.5 + r() * 0.8, 0.35 + r() * 0.5, 0.5 + r() * 0.7], rot: r() * 6, mossy: r() > 0.55 }
     })
   }, [radius])
   const lilies = useMemo(() => {
     const r = seeded(31)
-    return Array.from({ length: 14 }, () => {
+    return Array.from({ length: 18 }, () => {
       const a = r() * Math.PI * 2
       const rr = 2 + r() * (radius - 3)
       return { position: [Math.cos(a) * rr, 0.04, Math.sin(a) * rr], scale: [0.35 + r() * 0.3, 1, 0.35 + r() * 0.3], rotation: [0, r() * 6, 0] }
     })
   }, [radius])
-  const lilyGeo = useMemo(() => new THREE.CylinderGeometry(1, 1, 0.02, 14, 1, false, 0.3, Math.PI * 2 - 0.3), [])
+  const lilyGeo = useMemo(() => new THREE.CylinderGeometry(1, 1, 0.02, 16, 1, false, 0.3, Math.PI * 2 - 0.3), [])
+  const bed = useMemo(() => new THREE.MeshStandardMaterial({ color: "#3b4a3a", map: dirtTexture(), roughness: 1 }), [])
+  // lotus flowers: a few open cups of petals on the pads
+  const lotus = useMemo(() => {
+    const items = []
+    lilies.slice(0, 7).forEach((l, i) => {
+      for (let k = 0; k < 6; k++) {
+        const a = (k / 6) * Math.PI * 2 + i
+        items.push({
+          position: [l.position[0] + 0.1 + Math.cos(a) * 0.06, 0.12, l.position[2] + Math.sin(a) * 0.06],
+          rotation: [0.6, -a + Math.PI / 2, 0],
+          scale: [0.05, 0.11, 0.03],
+          color: k % 2 ? "#f9d6e1" : "#f2aac0",
+        })
+      }
+    })
+    return items
+  }, [lilies])
+  const petalGeo = useMemo(() => new THREE.SphereGeometry(1, 8, 6), [])
+  // the ring of rocks as instances of four rock shapes, each with its moss caps
+  const rockSets = useMemo(
+    () =>
+      [0, 1, 2, 3].map((k) => {
+        const mine = rocks.filter((_, i) => i % 4 === k)
+        return {
+          geometry: rockGeometry(3 + k),
+          rock: mine.map((rk) => ({ position: rk.pos, rotation: [0, rk.rot, 0], scale: rk.scale })),
+          moss: mine
+            .filter((rk) => rk.mossy)
+            .map((rk) => ({
+              position: [rk.pos[0], rk.pos[1] + rk.scale[1] * 0.42, rk.pos[2]],
+              rotation: [0, rk.rot, 0],
+              scale: [rk.scale[0] * 0.92, rk.scale[1] * 0.5, rk.scale[2] * 0.92],
+            })),
+        }
+      }),
+    [rocks],
+  )
   return (
     <group position={position}>
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.09, 0]}>
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.09, 0]} material={bed}>
         <circleGeometry args={[radius + 0.3, 48]} />
-        <meshStandardMaterial color="#1a2a22" roughness={1} />
       </mesh>
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.02, 0]} material={m.water} receiveShadow>
-        <circleGeometry args={[radius, 64]} />
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.02, 0]} material={m.pond} receiveShadow>
+        <circleGeometry args={[radius, 96]} />
       </mesh>
       <Ripples />
       <Koi radius={3.2} speed={0.35} phase={0} y={-0.04} material={m.koi} />
@@ -368,14 +649,12 @@ export function KoiPond({ position, radius = 8, isDayMode }) {
       <Koi radius={2.4} speed={-0.4} phase={1} y={-0.05} material={m.koi} size={0.8} />
       <Koi radius={6.0} speed={0.3} phase={5.2} y={-0.05} material={m.koiWhite} />
       <Instanced geometry={lilyGeo} material={m.lily} items={lilies} castShadow={false} />
-      {lilies.slice(0, 5).map((l, i) => (
-        <mesh key={i} position={[l.position[0] + 0.1, 0.12, l.position[2]]}>
-          <sphereGeometry args={[0.1, 8, 6]} />
-          <meshStandardMaterial color="#f6c3d4" roughness={0.6} />
-        </mesh>
-      ))}
-      {rocks.map((rk, i) => (
-        <Rock key={i} position={rk.pos} scale={rk.scale} seed={rk.seed} rotation={rk.rot} mossy={rk.mossy} />
+      <Instanced geometry={petalGeo} material={m.petal} items={lotus} castShadow={false} />
+      {rockSets.map((set, k) => (
+        <group key={k}>
+          <Instanced geometry={set.geometry} material={m.rock} items={set.rock} receiveShadow />
+          <Instanced geometry={set.geometry} material={m.moss} items={set.moss} castShadow={false} />
+        </group>
       ))}
       <group rotation={[0, Math.PI / 4, 0]}>
         <ArchedBridge length={radius * 2 + 1.5} />
@@ -422,7 +701,7 @@ export function RockGarden({ position, rotation = 0 }) {
       {stones.map(([x, z, s], i) => (
         <group key={i}>
           <mesh rotation={[-Math.PI / 2, 0, 0]} position={[x, 0.05, z]} material={m.moss}>
-            <circleGeometry args={[s * 1.5, 18]} />
+            <circleGeometry args={[s * 1.5, 24]} />
           </mesh>
           <Rock position={[x, s * 0.45, z]} scale={[s, s * 1.15, s * 0.9]} seed={40 + i} rotation={i * 1.3} />
         </group>
@@ -436,20 +715,25 @@ export function RockGarden({ position, rotation = 0 }) {
 
 // ---------- distant mountains ----------
 
-// A ridged peak: smooth shading, gullies, forest low down, bare rock higher, snow on the tallest.
-const FOREST = new THREE.Color("#344437")
-const ROCK = new THREE.Color("#5f6970")
-const SNOW = new THREE.Color("#eef2f5")
-function mountainGeometry(seed, w, h) {
-  const cone = new THREE.ConeGeometry(w / 2, h, 32, 12, true)
+// Ridged peaks: gullies and spurs at several scales, forest low down with darker stands, bare
+// rock higher, and snow on the tallest that reaches further down the gullies.
+const FOREST = new THREE.Color("#2f4232")
+const FOREST_DARK = new THREE.Color("#22332a")
+const ROCK = new THREE.Color("#66706f")
+const ROCK_WARM = new THREE.Color("#7a7468")
+const SNOW = new THREE.Color("#f2f5f7")
+function mountainGeometry(seed, w, h, { snow = true, radial = 72, rows = 26 } = {}) {
+  const cone = new THREE.ConeGeometry(w / 2, h, radial, rows, true)
   cone.deleteAttribute("uv")
   cone.deleteAttribute("normal")
   const g = mergeVertices(cone)
   cone.dispose()
   const pos = g.attributes.position
   const r = seeded(seed + 5)
-  const o1 = r() * 10
-  const o2 = r() * 10
+  const o = [r() * 10, r() * 10, r() * 10, r() * 10]
+  // no two peaks alike: an oval footprint and a summit pushed off centre
+  const squash = 0.8 + r() * 0.4
+  const lean = [(r() - 0.5) * 0.3, (r() - 0.5) * 0.3]
   const colors = new Float32Array(pos.count * 3)
   const c = new THREE.Color()
   for (let i = 0; i < pos.count; i++) {
@@ -458,17 +742,29 @@ function mountainGeometry(seed, w, h) {
     let z = pos.getZ(i)
     const t = (y + h / 2) / h
     const ang = Math.atan2(z, x)
-    const ridge = Math.abs(Math.sin(ang * 3 + o1 + t * 2)) * 0.6 + Math.abs(Math.sin(ang * 7 + o2 - t * 3)) * 0.4
+    const ridge =
+      Math.abs(Math.sin(ang * 3 + o[0] + t * 2)) * 0.45 +
+      Math.abs(Math.sin(ang * 7 + o[1] - t * 3)) * 0.3 +
+      Math.abs(Math.sin(ang * 15 + o[2] + t * 6)) * 0.17 +
+      Math.abs(Math.sin(ang * 31 + o[3] - t * 9)) * 0.08
+    const patch = Math.sin(ang * 11 + o[3] + t * 13) * Math.sin(ang * 5 - t * 7 + o[0])
     if (t < 0.999) {
-      const s = 1 + (ridge - 0.5) * 0.26 * (0.35 + t)
+      // concave slopes: steeper near the summit, spreading at the foot
+      const s = (1 + (ridge - 0.5) * 0.3 * (0.35 + t)) * (0.85 + 0.15 * Math.pow(1 - t, 0.5))
       x *= s
       z *= s
-      y += (ridge - 0.5) * h * 0.05 * (1 - t)
-    }
+      y += (ridge - 0.5) * h * 0.06 * (1 - t)
+      // a broken crown: shoulders and crags below the summit rather than one clean point
+      y += (ridge - 0.6) * h * 0.12 * THREE.MathUtils.smoothstep(t, 0.55, 0.95)
+    } else y -= h * 0.03
+    x = x * squash + lean[0] * w * t * t
+    z = z / squash + lean[1] * w * t * t
     pos.setXYZ(i, x, y, z)
-    c.copy(FOREST).lerp(ROCK, THREE.MathUtils.smoothstep(t + (ridge - 0.5) * 0.18, 0.28, 0.62))
-    if (h > 118) c.lerp(SNOW, THREE.MathUtils.smoothstep(t + (ridge - 0.5) * 0.1, 0.78, 0.86))
-    c.multiplyScalar(0.78 + 0.22 * ridge)
+    c.copy(FOREST).lerp(FOREST_DARK, THREE.MathUtils.clamp(patch * 0.8 + 0.3, 0, 1))
+    const rockAt = 0.3 + (ridge - 0.5) * 0.25 + patch * 0.05
+    c.lerp(ridge > 0.5 ? ROCK : ROCK_WARM, THREE.MathUtils.smoothstep(t, rockAt, rockAt + 0.3))
+    if (snow && h > 104) c.lerp(SNOW, THREE.MathUtils.smoothstep(t + (0.5 - ridge) * 0.26, 0.7, 0.76))
+    c.multiplyScalar(0.74 + 0.3 * ridge)
     colors.set([c.r, c.g, c.b], i * 3)
   }
   g.setAttribute("color", new THREE.BufferAttribute(colors, 3))
@@ -477,9 +773,47 @@ function mountainGeometry(seed, w, h) {
   return g
 }
 
-export function Mountains() {
-  const m = getMaterials()
-  const peaks = useMemo(() => {
+// Fuji: a broad cone with concave flanks, a flattened crater top and ragged snow streaks.
+function fujiGeometry() {
+  const H = 170
+  const R = 130
+  const cone = new THREE.ConeGeometry(R, H, 120, 30, true)
+  cone.deleteAttribute("uv")
+  cone.deleteAttribute("normal")
+  const g = mergeVertices(cone)
+  cone.dispose()
+  const pos = g.attributes.position
+  const colors = new Float32Array(pos.count * 3)
+  const low = new THREE.Color("#3e5161")
+  const high = new THREE.Color("#6d7a88")
+  const snow = new THREE.Color("#f4f7fa")
+  const c = new THREE.Color()
+  for (let i = 0; i < pos.count; i++) {
+    const x = pos.getX(i)
+    const z = pos.getZ(i)
+    const t = (pos.getY(i) + H / 2) / H
+    const ang = Math.atan2(z, x)
+    const gully = Math.abs(Math.sin(ang * 23)) * 0.6 + Math.abs(Math.sin(ang * 51 + 1.3)) * 0.4
+    const rad = R * Math.pow(Math.max(0, 1 - t), 1.45) * (1 + (gully - 0.5) * 0.025 * t) + (t > 0.94 ? 9 : 0)
+    const len = Math.hypot(x, z) || 1
+    const y = Math.min(t, 0.95) * H - H / 2
+    pos.setXYZ(i, (x / len) * rad, y, (z / len) * rad)
+    c.copy(low).lerp(high, t)
+    c.lerp(snow, THREE.MathUtils.smoothstep(t + (gully - 0.5) * 0.28 + Math.sin(ang * 7) * 0.03, 0.6, 0.66))
+    colors.set([c.r, c.g, c.b], i * 3)
+  }
+  g.setAttribute("color", new THREE.BufferAttribute(colors, 3))
+  g.translate(0, H / 2, 0)
+  g.computeVertexNormals()
+  return g
+}
+
+// Built once per page (see cachedBlades in grass.jsx); the detail tier never changes after load.
+let ranges
+function mountainRanges() {
+  if (ranges) return ranges
+  const detail = TEX_TIER > 0
+  const peaks = (() => {
     const r = seeded(19)
     const list = []
     const n = 16
@@ -491,34 +825,34 @@ export function Mountains() {
       list.push({ position: [Math.cos(a) * dist, -2, Math.sin(a) * dist], h, w, seed: i, far: dist > 360 })
     }
     return list
-  }, [])
-  const geos = useMemo(() => peaks.map((p) => mountainGeometry(p.seed, p.w, p.h)), [peaks])
-  const fuji = useMemo(() => {
-    const body = new THREE.ConeGeometry(130, 170, 48, 8, true)
-    body.translate(0, 85, 0)
-    const low = new THREE.Color("#4f6072")
-    const high = new THREE.Color("#8c9cad")
-    const c = new THREE.Color()
-    const pos = body.attributes.position
-    const colors = new Float32Array(pos.count * 3)
-    for (let i = 0; i < pos.count; i++) {
-      c.copy(low).lerp(high, pos.getY(i) / 170)
-      colors.set([c.r, c.g, c.b], i * 3)
-    }
-    body.setAttribute("color", new THREE.BufferAttribute(colors, 3))
-    const cap = new THREE.ConeGeometry(36, 47, 40, 1, true)
-    cap.translate(0, 170 - 23.5 + 0.5, 0)
-    return { body, cap }
-  }, [])
+  })()
+  // low forested foothills between the cedar ring and the ranges, for a layer of depth
+  const hills = (() => {
+    const r = seeded(29)
+    return Array.from({ length: 14 }, (_, i) => {
+      const a = (i / 14) * Math.PI * 2 + r() * 0.3
+      const dist = 215 + r() * 45
+      return { position: [Math.cos(a) * dist, -3, Math.sin(a) * dist], h: 24 + r() * 22, w: 95 + r() * 60, seed: 100 + i }
+    })
+  })()
+  const geos = peaks.map((p) => mountainGeometry(p.seed, p.w, p.h, detail ? {} : { radial: 40, rows: 12 }))
+  const hillGeos = hills.map((p) => mountainGeometry(p.seed, p.w, p.h, { snow: false, radial: detail ? 48 : 24, rows: detail ? 10 : 6 }))
+  ranges = { peaks, hills, geos, hillGeos, fuji: fujiGeometry() }
+  return ranges
+}
+
+export function Mountains() {
+  const m = getMaterials()
+  const { peaks, hills, geos, hillGeos, fuji } = mountainRanges()
   return (
     <group>
       {peaks.map((p, i) => (
         <mesh key={i} geometry={geos[i]} position={p.position} material={p.far ? m.mountainFar : m.mountain} />
       ))}
-      <group position={[-150, -2, 430]}>
-        <mesh geometry={fuji.body} material={m.mountainFar} />
-        <mesh geometry={fuji.cap} material={m.snow} />
-      </group>
+      {hills.map((p, i) => (
+        <mesh key={`h${i}`} geometry={hillGeos[i]} position={p.position} material={m.mountain} />
+      ))}
+      <mesh geometry={fuji} position={[-150, -2, 430]} material={m.mountainFar} />
     </group>
   )
 }
@@ -549,6 +883,10 @@ export function FallingPetals({ count = 260, area = 46 }) {
   useFrame((state, delta) => {
     const mesh = ref.current
     if (!mesh) return
+    // hidden with the rest of the village while you're indoors
+    let o = mesh
+    while (o && o.visible) o = o.parent
+    if (o) return
     const cam = state.camera.position
     const t = state.clock.elapsedTime
     const dt = Math.min(delta, 0.05)
