@@ -668,34 +668,35 @@ export default function HomePage() {
               <Reveal delay={0.08}>
                 <div className="max-w-[38rem] md:pt-2">
                   <h1 className={`font-editorial text-[38px] leading-[1.12] tracking-[-0.015em] sm:text-[50px] ${ink}`}>
-                    I&apos;m Ashwin. I build AI agents and the products around them.
+                    I&apos;m Ashwin. I build infrastructure, and the AI agents that run on it.
                   </h1>
 
                   <div className="mt-9 space-y-6 text-[17.5px] leading-[1.75] text-[#3d3d39] dark:text-[#a8a8a2]">
                     <p>
                       I&apos;m from Chennai and live in Phoenix now. Most of what I know came from reading other people&apos;s code
-                      until I could see why it broke. My best days start on a call with a customer, watching where their setup gets
-                      stuck, and end with the fix live before anyone files a ticket.
+                      until I could see why it broke. My best days start with something broken in production and end with the root
+                      cause found, the fix live, and a test so it can&apos;t come back.
                     </p>
                     <p>
-                      In Chennai, I was a founding engineer at a farmer-lending startup. Since then I&apos;ve worked on{" "}
+                      <strong className={`font-semibold ${ink}`}>TLDR:</strong> I started as a founding engineer at a lending startup in Chennai, moved to Oregon for my
+                      master&apos;s in 2023, and co-founded{" "}
+                      <Keyword name="HiringBae" href="https://hiringbae.com">
+                        HiringBae
+                      </Keyword>{" "}
+                      in Phoenix. Along the way, I spent a fall in New York working on{" "}
                       <Keyword name="Omi" href="https://www.omi.me">
                         Omi
                       </Keyword>
-                      &apos;s AI wearable, and I also co-founded{" "}
-                      <Keyword name="HiringBae" href="https://hiringbae.com">
-                        HiringBae
-                      </Keyword>
-                      , the company behind{" "}
+                      , an AI note taker. Now I run the systems under{" "}
                       <Keyword name="Oz" href="https://tryoz.dev">
                         Oz
                       </Keyword>
-                      : AI agents that debug SDK and API integrations. Outside work, I&apos;m usually around other
-                      founders, at pitch events and meetups, or helping out on{" "}
+                      , our AI agents that debug SDK and API integrations, and I&apos;m the one who gets paged when something breaks.
+                      Outside HiringBae, I&apos;m usually at founder meetups or working on{" "}
                       <Keyword name="Dewby" href="https://heydewby.com">
                         Dewby
                       </Keyword>
-                      .
+                      , a wearable AI device that acts as a proactive personal agent.
                     </p>
                   </div>
                 </div>
